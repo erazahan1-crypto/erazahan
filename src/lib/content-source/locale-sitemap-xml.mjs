@@ -1,5 +1,5 @@
 import { listPublishedDreamSitemapEntries, escapeSitemapXmlText } from './published-sitemaps.mjs';
-import { isLocaleIndexingAllowed, runtimeIndexingConfig } from '../indexing-policy.mjs';
+import { isLocaleIndexingAllowed, isLocalizedPageIndexable, runtimeIndexingConfig } from '../indexing-policy.mjs';
 
 function assertOrigin(origin) {
   if (typeof origin !== 'string' || !/^https:\/\/[^/]+$/u.test(origin)) {
@@ -40,6 +40,7 @@ export function listLocaleSitemapEntries(repository, locale, {
   hyNonDreamEntries = [],
   hyDreamLastmodByPath = new Map(),
   indexingConfig = runtimeIndexingConfig,
+  localizedStaticEntries = [],
 } = {}) {
   // The shared policy gates index eligibility only. Publication and public-path
   // ownership remain in the published-content projection below.
@@ -48,5 +49,22 @@ export function listLocaleSitemapEntries(repository, locale, {
     path: entry.path,
     lastmod: locale === 'hy' ? hyDreamLastmodByPath.get(entry.path) : undefined,
   }));
-  return Object.freeze(locale === 'hy' && includeDreams ? [...hyNonDreamEntries, ...dreams] : dreams);
+  if (locale === 'hy') return Object.freeze(includeDreams ? [...hyNonDreamEntries, ...dreams] : []);
+
+  const hasPublishedContent = dreams.length > 0;
+  if (!isLocalizedPageIndexable(locale, 'article', { indexingConfig })) return Object.freeze([]);
+
+  const entries = [];
+  if (isLocalizedPageIndexable(locale, 'home', { hasPublishedContent, indexingConfig })) {
+    entries.push({ path: `/${locale}/` });
+  }
+  for (const entry of localizedStaticEntries) {
+    if (!entry || typeof entry.path !== 'string' || !entry.path.startsWith(`/${locale}/`)) {
+      throw new TypeError('Localized static sitemap entry must have a canonical locale path');
+    }
+    if (isLocalizedPageIndexable(locale, entry.pageType, { hasPublishedContent, indexingConfig })) {
+      entries.push({ path: entry.path });
+    }
+  }
+  return Object.freeze([...entries, ...dreams]);
 }

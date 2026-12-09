@@ -3,7 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { scanContentStore } from '../src/lib/content-source/multilingual-store.mjs';
-import { listPublishedDreamSitemapEntries } from '../src/lib/content-source/published-sitemaps.mjs';
+import { listLocaleSitemapEntries } from '../src/lib/content-source/locale-sitemap-xml.mjs';
+import { listLocalizedStaticPageSitemapEntries } from '../src/lib/content-source/localized-static-pages.mjs';
 import { isLocaleIndexingAllowed } from '../src/lib/indexing-policy.mjs';
 
 const ORIGIN = 'https://erazahan.info';
@@ -132,7 +133,10 @@ assert.ok([...hySitemapUrls, ...ruSitemapUrls, ...enSitemapUrls]
 
 const repository = scanContentStore('src/data/content/dreams');
 for (const [locale, urls] of [['ru', ruSitemapUrls], ['en', enSitemapUrls]]) {
-  const expected = (isLocaleIndexingAllowed(locale, indexingConfig) ? listPublishedDreamSitemapEntries(repository, locale) : [])
+  const expected = listLocaleSitemapEntries(repository, locale, {
+    indexingConfig,
+    localizedStaticEntries: listLocalizedStaticPageSitemapEntries(locale),
+  })
     .map((entry) => `${ORIGIN}${entry.path}`);
   assertExactUrlCoverage(urls, expected, locale.toUpperCase());
 }

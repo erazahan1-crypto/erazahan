@@ -18,6 +18,6 @@ const title = `Dreams Starting with “${group.alphabet_key}”`;
 const description = `Dream meanings starting with the letter “${group.alphabet_key}”.`;
 ---
 
-<Layout title={title} description={description} locale="en" alternates={[]} robots="noindex, follow">
+<Layout title={title} description={description} locale="en" alternates={[]} robots="noindex, follow" indexing={{ pageType: 'letter' }}>
   <LocaleLetterPage locale="en" alphabetKey={group.alphabet_key} entries={group.entries} title={title} />
 </Layout>

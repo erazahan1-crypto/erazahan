@@ -3,8 +3,13 @@ import { readFileSync } from 'node:fs';
 import { listPublishedAlphabetGroups } from '../../src/lib/content-source/published-alphabet.mjs';
 import { scanContentStore } from '../../src/lib/content-source/multilingual-store.mjs';
 import { localeAlphabet, localeNavigation, localeUiCopy } from '../../src/lib/public-locale.mjs';
+import { localizedPageRobots } from '../../src/lib/indexing-policy.mjs';
 
 const read = (file) => readFileSync(file, 'utf8');
+const indexingConfig = Object.freeze({
+  PUBLIC_ALLOW_INDEXING: process.env.PUBLIC_ALLOW_INDEXING ?? 'false',
+  PUBLIC_ALLOW_LOCALIZED_INDEXING: process.env.PUBLIC_ALLOW_LOCALIZED_INDEXING ?? 'false',
+});
 const component = read('src/components/LocaleAlphabetPage.astro');
 const ruRoute = read('src/pages/ru/letter/index.astro');
 const enRoute = read('src/pages/en/letter/index.astro');
@@ -43,7 +48,8 @@ for (const locale of ['ru', 'en']) {
   const groups = listPublishedAlphabetGroups(repository, locale);
   assert.match(html, new RegExp(`<html lang="${locale}">`));
   assert.match(html, new RegExp(`<link rel="canonical" href="https://erazahan\\.info${root}letter/">`));
-  assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+  const robots = localizedPageRobots(locale, 'alphabet', { hasPublishedContent: groups.length > 0, indexingConfig });
+  assert.match(html, new RegExp(`<meta name="robots" content="${robots}">`));
   assert.ok(html.includes(copy.heading), `${locale} root renders localized alphabet heading`);
   assert.ok(html.includes(`href="${root}"`), `${locale} root breadcrumb stays in locale`);
   const actualHrefs = [...html.matchAll(new RegExp(`href="${root}letter/([^\"]+)/"`, 'g'))].map((match) => match[1]);

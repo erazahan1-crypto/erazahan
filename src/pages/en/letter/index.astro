@@ -11,6 +11,6 @@ const copy = localeUiCopy(locale);
 const groups = listPublishedAlphabetGroups(scanContentStore(CONTENT_STORE_ROOT), locale);
 ---
 
-<Layout title={copy.alphabet.title} description={copy.alphabet.description} locale={locale} alternates={[]}>
+<Layout title={copy.alphabet.title} description={copy.alphabet.description} locale={locale} alternates={[]} indexing={{ pageType: 'alphabet' }}>
   <LocaleAlphabetPage locale={locale} groups={groups} />
 </Layout>

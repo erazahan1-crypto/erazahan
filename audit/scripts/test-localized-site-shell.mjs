@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { localeNavigation, localeSearch, localeUiCopy } from '../../src/lib/public-locale.mjs';
-import { isRuntimeLocaleIndexingAllowed } from '../../src/lib/indexing-policy.mjs';
+import { isLocaleIndexingAllowed } from '../../src/lib/indexing-policy.mjs';
 import { scanContentStore } from '../../src/lib/content-source/multilingual-store.mjs';
 import { listPublishedLocaleEntries } from '../../src/lib/content-source/published-content.mjs';
 import { loadPublishedLocaleAvailability } from '../../src/lib/content-source/published-locale-availability.mjs';
@@ -15,7 +15,13 @@ function assertCanonicalPath(html, expectedPath, label) {
   assert.equal(canonical.origin, origin, `${label} canonical URL uses the public origin`);
   assert.equal(decodeURIComponent(canonical.pathname), expectedPath, `${label} canonical URL uses the canonical public path`);
 }
-const localizedIndexingReleased = isRuntimeLocaleIndexingAllowed('en');
+// Direct Node execution does not expose Astro's import.meta.env.  Pass the
+// flags used to build dist to the policy explicitly.
+const indexingConfig = Object.freeze({
+  PUBLIC_ALLOW_INDEXING: process.env.PUBLIC_ALLOW_INDEXING ?? 'false',
+  PUBLIC_ALLOW_LOCALIZED_INDEXING: process.env.PUBLIC_ALLOW_LOCALIZED_INDEXING ?? 'false',
+});
+const localizedIndexingReleased = isLocaleIndexingAllowed('en', indexingConfig);
 const layout = read('src/layouts/Layout.astro');
 const header = read('src/components/Header.astro');
 const footer = read('src/components/Footer.astro');
@@ -27,17 +33,17 @@ assert.match(layout, /<Header locale=\{locale\} \/>/);
 assert.match(layout, /<Footer locale=\{locale\} \/>/);
 assert.match(layout, /locale === 'hy' \? <QuickTools locale=\{locale\} \/> : null/);
 assert.match(layout, /locale === 'hy' \? <script type="application\/ld\+json" set:html=\{serializeJsonForHtmlScript\(websiteSchema\(\)\)\} \/> : null/);
-assert.match(layout, /import \{ isRuntimeLocaleIndexingAllowed \} from '..\/lib\/indexing-policy\.mjs';/);
+assert.match(layout, /import \{ isRuntimeLocaleIndexingAllowed, localizedPageRobots \} from '..\/lib\/indexing-policy\.mjs';/);
 assert.match(layout, /robots: requestedRobots = null/);
-assert.match(layout, /const effectiveRobots = isRuntimeLocaleIndexingAllowed\(locale\)/);
+assert.match(layout, /localizedPageRobots\(locale, indexing\.pageType/);
 assert.match(layout, /<meta name="robots" content=\{effectiveRobots\} \/>/);
 assert.match(header, /localeNavigation\(locale\)/);
 assert.match(header, /localeSearch\(locale\)/);
 assert.match(footer, /localeNavigation\(locale\)/);
 assert.match(ru, /LocaleHomePage locale=\{locale\}/);
 assert.match(en, /LocaleHomePage locale=\{locale\}/);
-assert.doesNotMatch(ru, /robots=/);
-assert.doesNotMatch(en, /robots=/);
+assert.match(ru, /pageType: 'home'/);
+assert.match(en, /pageType: 'home'/);
 assert.match(home, /data-locale-home=\{locale\}/);
 assert.match(home, /action=\{searchHref\}/);
 assert.match(home, /copy\.empty\.unavailable/);
@@ -111,7 +117,7 @@ const hy = read('dist/index.html');
 assert.match(hy, /<script type="application\/ld\+json">/);
 assert.match(hy, /https:\/\/erazahan\.info\/search\?q=\{search_term_string\}/);
 assertCanonicalPath(hy, '/', 'HY home');
-if (isRuntimeLocaleIndexingAllowed('hy')) {
+if (isLocaleIndexingAllowed('hy', indexingConfig)) {
   assert.equal(hy.includes('<meta name="robots" content="noindex, nofollow">'), false, 'HY output is indexable when runtime HY indexing is enabled');
 } else {
   assert.equal(hy.includes('<meta name="robots" content="noindex, nofollow">'), true, 'HY output is fail-closed when runtime HY indexing is disabled');

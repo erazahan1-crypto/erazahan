@@ -7,7 +7,7 @@ import { SITE } from "../lib/config";
 import { websiteSchema } from "../lib/seo";
 import { serializeJsonForHtmlScript } from '../lib/json-for-html-script.mjs';
 import { localeSeoMetadata } from '../lib/content-source/published-seo.mjs';
-import { isRuntimeLocaleIndexingAllowed } from '../lib/indexing-policy.mjs';
+import { isRuntimeLocaleIndexingAllowed, localizedPageRobots } from '../lib/indexing-policy.mjs';
 
 interface Props {
   title?: string;
@@ -17,6 +17,7 @@ interface Props {
   locale?: 'hy' | 'ru' | 'en';
   alternates?: { locale: string; path: string }[] | null;
   robots?: string | null;
+  indexing?: { pageType: 'article' | 'home' | 'about' | 'alphabet' | 'letter' | 'search'; hasPublishedContent?: boolean } | null;
 }
 
 const {
@@ -28,15 +29,16 @@ const {
   locale = 'hy',
   alternates: alternatesProp = [],
   robots: requestedRobots = null,
+  indexing = null,
 } = Astro.props;
 
 const { html_lang, og_locale } = localeSeoMetadata(locale);
 const alternates = alternatesProp ?? [];
 // Locale policy is the upper safety boundary: page-level directives may make a
 // page stricter, but can never make a policy-blocked locale indexable.
-const effectiveRobots = isRuntimeLocaleIndexingAllowed(locale)
-  ? requestedRobots
-  : 'noindex, nofollow';
+const effectiveRobots = locale === 'hy'
+  ? (isRuntimeLocaleIndexingAllowed(locale) ? requestedRobots : 'noindex, nofollow')
+  : (indexing ? localizedPageRobots(locale, indexing.pageType, { hasPublishedContent: indexing.hasPublishedContent }) : 'noindex, nofollow');
 
 const ogImage = image ? (image.startsWith("http") ? image : `${SITE}${image}`) : undefined;
 ---

@@ -2,12 +2,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { serializeSitemapIndexXml } from '../../src/lib/content-source/sitemap-index-xml.mjs';
-import { isRuntimeLocaleIndexingAllowed } from '../../src/lib/indexing-policy.mjs';
+import { isLocaleIndexingAllowed } from '../../src/lib/indexing-policy.mjs';
 import { scanContentStore } from '../../src/lib/content-source/multilingual-store.mjs';
-import { listPublishedLocaleEntries } from '../../src/lib/content-source/published-content.mjs';
+import { listLocaleSitemapEntries } from '../../src/lib/content-source/locale-sitemap-xml.mjs';
+import { listLocalizedStaticPageSitemapEntries } from '../../src/lib/content-source/localized-static-pages.mjs';
 
 const origin = 'https://erazahan.info';
 const children = ['/sitemap-hy.xml', '/sitemap-ru.xml', '/sitemap-en.xml'];
+// This audit runs directly under Node, so it receives the build flags instead
+// of relying on Astro's import.meta.env.
+const indexingConfig = Object.freeze({
+  PUBLIC_ALLOW_INDEXING: process.env.PUBLIC_ALLOW_INDEXING ?? 'false',
+  PUBLIC_ALLOW_LOCALIZED_INDEXING: process.env.PUBLIC_ALLOW_LOCALIZED_INDEXING ?? 'false',
+});
 const urls = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 const publicPaths = (xml) => urls(xml).map((url) => decodeURI(new URL(url).pathname));
 function assertExactPathSet(expectedPaths, actualPaths, label) {
@@ -37,9 +44,9 @@ assert.equal(serializeSitemapIndexXml(children, origin), serializeSitemapIndexXm
 assert.equal(serializeSitemapIndexXml(['/a&b.xml'], origin).includes('/a&amp;b.xml'), true);
 const repository = scanContentStore('src/data/content/dreams');
 const expectedPaths = {
-  hy: isRuntimeLocaleIndexingAllowed('hy') ? legacyUrls : [],
-  ru: isRuntimeLocaleIndexingAllowed('ru') ? listPublishedLocaleEntries(repository, 'ru').map((entry) => entry.path) : [],
-  en: isRuntimeLocaleIndexingAllowed('en') ? listPublishedLocaleEntries(repository, 'en').map((entry) => entry.path) : [],
+  hy: isLocaleIndexingAllowed('hy', indexingConfig) ? legacyUrls : [],
+  ru: isLocaleIndexingAllowed('ru', indexingConfig) ? listLocaleSitemapEntries(repository, 'ru', { indexingConfig, localizedStaticEntries: listLocalizedStaticPageSitemapEntries('ru') }).map((entry) => entry.path) : [],
+  en: isLocaleIndexingAllowed('en', indexingConfig) ? listLocaleSitemapEntries(repository, 'en', { indexingConfig, localizedStaticEntries: listLocalizedStaticPageSitemapEntries('en') }).map((entry) => entry.path) : [],
 };
 const serializedPaths = { hy: publicPaths(hy), ru: publicPaths(ru), en: publicPaths(en) };
 for (const locale of ['hy', 'ru', 'en']) assertExactPathSet(expectedPaths[locale], serializedPaths[locale], `${locale} sitemap`);

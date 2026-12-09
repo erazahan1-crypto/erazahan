@@ -97,3 +97,11 @@ export function listLocalizedStaticPageNavigation(locale, root = STATIC_PAGE_ROO
   }
   return Object.freeze(links);
 }
+
+// Sitemap consumers receive only validated, canonical static-page paths.
+export function listLocalizedStaticPageSitemapEntries(locale, root = STATIC_PAGE_ROOT) {
+  return Object.freeze(listLocalizedStaticPageNavigation(locale, root).map((link) => Object.freeze({
+    pageType: link.id,
+    path: link.href,
+  })));
+}
