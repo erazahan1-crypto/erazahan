@@ -1,6 +1,7 @@
 ---
 import LocaleHomePage from '../../components/LocaleHomePage.astro';
 import Layout from '../../layouts/Layout.astro';
+import { staticPageAlternates } from '../../lib/content-source/published-seo.mjs';
 import { loadPublishedLocaleAvailability } from '../../lib/content-source/published-locale-availability.mjs';
 import { localeUiCopy } from '../../lib/public-locale.mjs';
 
@@ -9,6 +10,6 @@ const copy = localeUiCopy(locale);
 const availability = loadPublishedLocaleAvailability(locale);
 ---
 
-<Layout title={copy.home.title} description={copy.home.description} locale={locale} alternates={[]} indexing={{ pageType: 'home', hasPublishedContent: availability.available }}>
+<Layout title={copy.home.title} description={copy.home.description} locale={locale} alternates={staticPageAlternates('home', locale)} indexing={{ pageType: 'home', hasPublishedContent: availability.available }}>
   <LocaleHomePage locale={locale} />
 </Layout>

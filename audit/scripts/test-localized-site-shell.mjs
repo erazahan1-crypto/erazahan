@@ -5,6 +5,8 @@ import { isLocaleIndexingAllowed } from '../../src/lib/indexing-policy.mjs';
 import { scanContentStore } from '../../src/lib/content-source/multilingual-store.mjs';
 import { listPublishedLocaleEntries } from '../../src/lib/content-source/published-content.mjs';
 import { loadPublishedLocaleAvailability } from '../../src/lib/content-source/published-locale-availability.mjs';
+import { staticLanguageLinks } from '../../src/lib/content-source/language-navigation.mjs';
+import { withoutVerifiedLanguageSwitcher } from './language-switcher-assertions.mjs';
 
 const read = (file) => readFileSync(file, 'utf8');
 const origin = 'https://erazahan.info';
@@ -100,9 +102,13 @@ for (const page of generated) {
   assert.ok(html.includes(`href="${page.root}"`), `${page.locale} generated home links to its locale root`);
   assert.ok(html.includes(`action="${page.search}"`), `${page.locale} generated home search targets its locale search route`);
   assert.ok(html.includes(`href="${page.search}"`), `${page.locale} generated navigation targets its locale search route`);
+  const isolatedHtml = withoutVerifiedLanguageSwitcher(html, page.locale, staticLanguageLinks('home'));
   for (const forbidden of ['href="/"', 'action="/search"', '/erazahan-online/', '/api/published-dreams', 'data-featured-dreams-mount', 'application/ld+json', 'https://erazahan.info/search?q=']) {
-    assert.equal(html.includes(forbidden), false, `${page.locale} generated home excludes HY-only ${forbidden}`);
+    assert.equal(isolatedHtml.includes(forbidden), false, `${page.locale} generated home excludes HY-only ${forbidden}`);
   }
+  assert.throws(() => assert.equal(withoutVerifiedLanguageSwitcher(html + '<a href="/">bad</a>', page.locale, staticLanguageLinks('home')).includes('href="/"'), false));
+  assert.throws(() => withoutVerifiedLanguageSwitcher(html.replace('href="/" lang="hy"', 'href="/wrong/" lang="hy"'), page.locale, staticLanguageLinks('home')));
+  assertCanonicalPath(read('dist/index.html'), '/', 'HY switcher target');
   const availability = page.locale === 'ru' ? ruAvailability : enAvailability;
   if (availability.available) {
     assert.equal(html.includes(localeUiCopy(page.locale).empty.unavailable), false, `${page.locale} home does not show an unavailable message when published pages exist`);

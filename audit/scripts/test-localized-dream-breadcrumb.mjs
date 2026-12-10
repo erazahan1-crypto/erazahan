@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { localizedDreamBreadcrumb } from '../../src/lib/localized-dream-breadcrumb.mjs';
+import { isLocaleIndexingAllowed } from '../../src/lib/indexing-policy.mjs';
 
 const entry = (title, alphabetKey) => ({ published: { title, alphabet_key: alphabetKey } });
 
@@ -40,5 +41,13 @@ assert.equal(enHtml.includes(mojibakeSeparator), false, 'generated breadcrumb ex
 for (const href of ['/en/', '/en/letter/', '/en/letter/t/']) assert.ok(enHtml.includes(`href="${href}"`));
 assert.match(enHtml, /aria-current="page"[^>]*>Tar Musical Instrument Dream Meaning<\/span>/);
 assert.equal(enHtml.includes('href="/en/tar-musical-instrument-dream-meaning/"'), false, 'current breadcrumb item is not self-linked');
-assert.match(enHtml, /<meta name="robots" content="noindex, nofollow">/);
+function assertArticleRobots(html, config) {
+  if (isLocaleIndexingAllowed('en', config)) assert.doesNotMatch(html, /<meta name="robots" content=/);
+  else assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+}
+const indexingConfig = { PUBLIC_ALLOW_INDEXING: process.env.PUBLIC_ALLOW_INDEXING, PUBLIC_ALLOW_LOCALIZED_INDEXING: process.env.PUBLIC_ALLOW_LOCALIZED_INDEXING };
+assertArticleRobots(enHtml, indexingConfig);
+assert.match(enHtml, /<link rel="canonical" href="https:\/\/erazahan\.info\/en\/tar-musical-instrument-dream-meaning\/">/);
+assert.throws(() => assertArticleRobots('<html></html>', { PUBLIC_ALLOW_INDEXING: 'true', PUBLIC_ALLOW_LOCALIZED_INDEXING: 'false' }));
+assert.throws(() => assertArticleRobots('<meta name="robots" content="noindex, nofollow">', { PUBLIC_ALLOW_INDEXING: 'true', PUBLIC_ALLOW_LOCALIZED_INDEXING: 'true' }));
 console.log('LOCALIZED DREAM BREADCRUMB PASS');

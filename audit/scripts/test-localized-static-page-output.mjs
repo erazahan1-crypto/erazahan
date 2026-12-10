@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { isLocalizedPageIndexable, localizedPageRobots } from '../../src/lib/indexing-policy.mjs';
 import { loadPublishedLocaleAvailability } from '../../src/lib/content-source/published-locale-availability.mjs';
+import { staticLanguageLinks } from '../../src/lib/content-source/language-navigation.mjs';
+import { withoutVerifiedLanguageSwitcher } from './language-switcher-assertions.mjs';
 
 const read = (file) => readFileSync(file, 'utf8');
 const indexingConfig = Object.freeze({
@@ -40,9 +42,13 @@ for (const page of pages) {
   assert.ok(html.includes(`href="${page.path}"`), `${page.locale} footer exposes About`);
   const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
   assert.equal(header.includes(`href="${page.path}"`), false, `${page.locale} header excludes About`);
+  const isolatedHtml = withoutVerifiedLanguageSwitcher(html, page.locale, staticLanguageLinks('about'));
   for (const forbidden of ['application/ld+json', 'SearchAction', 'https://erazahan.info/search?q={search_term_string}', 'href="/about/"', 'href="/erazahan-online/"']) {
-    assert.equal(html.includes(forbidden), false, `${page.locale} excludes ${forbidden}`);
+    assert.equal(isolatedHtml.includes(forbidden), false, `${page.locale} excludes ${forbidden}`);
   }
+  assert.throws(() => assert.equal(withoutVerifiedLanguageSwitcher(html + '<a href="/about/">bad</a>', page.locale, staticLanguageLinks('about')).includes('href="/about/"'), false));
+  assert.throws(() => withoutVerifiedLanguageSwitcher(html.replace('href="/about/" lang="hy"', 'href="/wrong/" lang="hy"'), page.locale, staticLanguageLinks('about')));
+  assert.match(read('dist/about/index.html'), /<link rel="canonical" href="https:\/\/erazahan\.info\/about\/">/);
 }
 
 for (const [locale, slug] of [['ru', 'o-proekte'], ['en', 'about']]) {

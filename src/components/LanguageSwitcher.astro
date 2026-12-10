@@ -1,0 +1,15 @@
+---
+interface Props { locale: 'hy' | 'ru' | 'en'; links: { locale: string; path: string }[]; }
+const { locale, links } = Astro.props;
+const names: Record<string, string> = { hy: 'Հայերեն', ru: 'Русский', en: 'English' };
+const labels: Record<string, string> = { hy: 'Լեզու', ru: 'Язык', en: 'Language' };
+---
+{links.length > 1 && links.some((item) => item.locale === locale) && (
+  <nav aria-label={labels[locale]} data-language-switcher class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+    {links.map((item) => item.locale === locale ? (
+      <span aria-current="page" lang={item.locale} aria-label={names[item.locale]} class="rounded-md border border-amber-400/40 bg-amber-400/10 px-2 py-1 font-semibold text-amber-200">{item.locale.toUpperCase()}</span>
+    ) : (
+      <a href={item.path} lang={item.locale} hreflang={item.locale} aria-label={names[item.locale]} class="rounded-md border border-white/10 px-2 py-1 text-slate-300 transition hover:border-violet-400/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">{item.locale.toUpperCase()}</a>
+    ))}
+  </nav>
+)}

@@ -5,6 +5,10 @@ import { loadLocalizedRenderContext } from '../../lib/content-source/localized-r
 import { buildPublishedSeoContext } from '../../lib/content-source/published-seo.mjs';
 import { renderLocalizedContent } from '../../lib/localized-content-pipeline.mjs';
 import LocalizedDreamBreadcrumb from '../../components/LocalizedDreamBreadcrumb.astro';
+import LanguageSwitcher from '../../components/LanguageSwitcher.astro';
+import { localizedDreamStructuredData } from '../../lib/localized-structured-data.mjs';
+import { serializeJsonForHtmlScript } from '../../lib/json-for-html-script.mjs';
+import { SITE } from '../../lib/config';
 
 const localizedRenderContext = loadLocalizedRenderContext();
 
@@ -17,13 +21,17 @@ export function getStaticPaths() {
 }
 
 const { entry, seo } = Astro.props;
+const structuredData = localizedDreamStructuredData(entry, SITE);
 const renderedContent = renderLocalizedContent({ content: entry.published.content, imageAlts: entry.published.image_alts, locale: 'en', currentContentId: entry.content_id, ...localizedRenderContext });
 ---
 
 <Layout title={entry.published.title} description={entry.published.description || undefined} type="article" locale={seo.locale} alternates={seo.alternates} indexing={{ pageType: 'article' }}>
+  <script type="application/ld+json" set:html={serializeJsonForHtmlScript(structuredData.article)} />
+  <script type="application/ld+json" set:html={serializeJsonForHtmlScript(structuredData.breadcrumb)} />
   <article class="post-article reveal mx-auto max-w-3xl px-4 py-12 sm:px-6">
     <LocalizedDreamBreadcrumb locale="en" entry={entry} />
     <h1 class="font-display text-3xl font-bold leading-tight text-white sm:text-4xl">{entry.published.title}</h1>
+    <LanguageSwitcher locale="en" links={seo.alternates} />
     <div class="dream-content mt-6" set:html={renderedContent} />
   </article>
 </Layout>

@@ -1,5 +1,7 @@
 ---
 import { assertPublicLocale, localeSearch, localeUiCopy } from '../lib/public-locale.mjs';
+import LanguageSwitcher from './LanguageSwitcher.astro';
+import { staticLanguageLinks } from '../lib/content-source/language-navigation.mjs';
 import { loadPublishedLocaleAvailability } from '../lib/content-source/published-locale-availability.mjs';
 
 interface Props { locale: 'ru' | 'en'; }
@@ -21,6 +23,7 @@ const availability = loadPublishedLocaleAvailability(locale);
   <div class="relative mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 sm:py-24">
     <span class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm text-slate-300">🌙 Erazahan</span>
     <h1 class="mt-5 font-display text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl">{copy.home.heading}</h1>
+    <div class="flex justify-center"><LanguageSwitcher locale={locale} links={staticLanguageLinks('home')} /></div>
     <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-400 sm:text-lg">{copy.home.intro}</p>
     <form action={searchHref} method="get" role="search" class="mx-auto mt-9 max-w-2xl">
       <div class="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2 backdrop-blur transition focus-within:border-violet-400/60 focus-within:ring-2 focus-within:ring-violet-500/30">
