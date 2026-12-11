@@ -10,6 +10,6 @@ const copy = localeUiCopy(locale);
 const availability = loadPublishedLocaleAvailability(locale);
 ---
 
-<Layout title={copy.home.title} description={copy.home.description} locale={locale} alternates={staticPageAlternates('home', locale)} indexing={{ pageType: 'home', hasPublishedContent: availability.available }}>
+<Layout title="Dream Dictionary & Dream Meanings | Erazahan" description="Explore dream meanings, symbolism and traditional Armenian dream interpretations with Erazahan. Discover the meaning behind your dreams." locale={locale} alternates={staticPageAlternates('home', locale)} indexing={{ pageType: 'home', hasPublishedContent: availability.available }}>
   <LocaleHomePage locale={locale} />
 </Layout>

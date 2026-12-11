@@ -7,6 +7,7 @@ import { listPublishedLocaleEntries } from '../../src/lib/content-source/publish
 import { loadPublishedLocaleAvailability } from '../../src/lib/content-source/published-locale-availability.mjs';
 import { staticLanguageLinks } from '../../src/lib/content-source/language-navigation.mjs';
 import { withoutVerifiedLanguageSwitcher } from './language-switcher-assertions.mjs';
+import { localeHomeProjection } from '../../src/lib/content-source/locale-home.mjs';
 
 const read = (file) => readFileSync(file, 'utf8');
 const origin = 'https://erazahan.info';
@@ -33,7 +34,7 @@ const en = read('src/pages/en/index.astro');
 
 assert.match(layout, /<Header locale=\{locale\} \/>/);
 assert.match(layout, /<Footer locale=\{locale\} \/>/);
-assert.match(layout, /locale === 'hy' \? <QuickTools locale=\{locale\} \/> : null/);
+assert.match(layout, /<QuickTools locale=\{locale\} \/>/);
 assert.match(layout, /locale === 'hy' \? <script type="application\/ld\+json" set:html=\{serializeJsonForHtmlScript\(websiteSchema\(\)\)\} \/> : null/);
 assert.match(layout, /import \{ isRuntimeLocaleIndexingAllowed, localizedPageRobots \} from '..\/lib\/indexing-policy\.mjs';/);
 assert.match(layout, /robots: requestedRobots = null/);
@@ -49,7 +50,7 @@ assert.match(en, /pageType: 'home'/);
 assert.match(home, /data-locale-home=\{locale\}/);
 assert.match(home, /action=\{searchHref\}/);
 assert.match(home, /copy\.empty\.unavailable/);
-assert.match(home, /loadPublishedLocaleAvailability/);
+assert.match(home, /localeHomeProjection/);
 for (const forbidden of ['scanContentStore', 'listPublishedLocaleEntries', 'dreamPosts', 'featured']) assert.doesNotMatch(home, new RegExp(forbidden));
 
 const enAvailability = loadPublishedLocaleAvailability('en');
@@ -79,11 +80,11 @@ assert.equal(localeSearch('en'), '/en/search/');
 const generated = [
   {
     locale: 'ru', file: 'dist/ru/index.html', root: '/ru/', search: '/ru/search/', lang: 'ru', ogLocale: 'ru_RU',
-    title: 'Erazahan — толкование снов', description: 'Поиск опубликованных толкований снов.',
+    title: 'Сонник — толкование снов и значение сновидений \\| Erazahan', description: 'Узнайте, к чему снятся различные символы, люди, животные и события. Сонник Erazahan — традиционные армянские толкования снов и современные объяснения.',
   },
   {
     locale: 'en', file: 'dist/en/index.html', root: '/en/', search: '/en/search/', lang: 'en', ogLocale: 'en_US',
-    title: 'Erazahan — dream meanings', description: 'Search published dream meanings.',
+    title: 'Dream Dictionary &amp; Dream Meanings \\| Erazahan', description: 'Explore dream meanings, symbolism and traditional Armenian dream interpretations with Erazahan. Discover the meaning behind your dreams.',
   },
 ];
 
@@ -112,7 +113,7 @@ for (const page of generated) {
   const availability = page.locale === 'ru' ? ruAvailability : enAvailability;
   if (availability.available) {
     assert.equal(html.includes(localeUiCopy(page.locale).empty.unavailable), false, `${page.locale} home does not show an unavailable message when published pages exist`);
-    for (const entry of availability.entries) {
+    for (const entry of localeHomeProjection(canonicalRepository, page.locale).articles) {
       assert.ok(html.includes(`href="${entry.path}"`), `${page.locale} home links to each published locale page`);
       assert.ok(html.includes(entry.published.title), `${page.locale} home uses each published locale title`);
     }

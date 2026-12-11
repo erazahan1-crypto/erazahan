@@ -100,13 +100,11 @@ const ogImage = image ? (image.startsWith("http") ? image : `${SITE}${image}`) :
   <body class="flex min-h-screen flex-col bg-night-950 font-sans text-slate-200">
     <Header locale={locale} />
 
-    <main class="flex-1">
-      <slot />
-    </main>
+    <main class="flex-1"><slot /></main>
 
     <Footer locale={locale} />
 
-    {locale === 'hy' ? <QuickTools locale={locale} /> : null}
+    <QuickTools locale={locale} />
 
     <script>
       const revealEls = document.querySelectorAll('.reveal');

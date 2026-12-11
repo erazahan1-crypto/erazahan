@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 
 const pages = [
   { locale: 'hy', file: 'dist/index.html', endpoint: '/search-index.json', valid: 'առաջին' },
+  { locale: 'ru', file: 'dist/ru/index.html', endpoint: '/ru/search-index.json', valid: 'ворона' },
+  { locale: 'en', file: 'dist/en/index.html', endpoint: '/en/search-index.json', valid: 'crow' },
 ];
 
 const localizedPages = [
@@ -21,7 +23,10 @@ class Element {
   }
   addEventListener(type, listener) { this.events.set(type, listener); }
   setAttribute(name, value) { this.attrs[name] = value; }
+  querySelector() { return new Element(); }
   focus() { this.focused = true; }
+  scrollTo(options) { this.scrollTop = options.top; }
+  scrollBy(options) { this.scrollTop += options.top; }
   fire(type, event = {}) { this.events.get(type)?.({ target: this, ...event }); }
 }
 
@@ -33,10 +38,7 @@ async function withGeneratedClient(page, index, { deferFetch = false } = {}, ver
   if (page.locale === 'hy') {
     assert.equal(hasAlphabet, true, 'HY retains its legacy alphabet action');
     assert.equal(html.includes('id="panel-alpha"'), true, 'HY retains its legacy alphabet panel');
-  } else {
-    assert.equal(hasAlphabet, false, `${page.locale} zero-group page has no alphabet action`);
-    assert.equal(html.includes('id="panel-alpha"'), false, `${page.locale} zero-group page has no alphabet panel`);
-  }
+  } else assert.equal(html.includes('id="panel-alpha"'), hasAlphabet, `${page.locale} alphabet panel follows available groups`);
   const encoded = html.match(/data-quick-search-config="([^"]+)"/)?.[1];
   const config = JSON.parse((encoded || '').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
   const asset = html.match(/src="(\/_astro\/QuickTools[^\"]+\.js)"/)?.[1];
@@ -44,7 +46,8 @@ async function withGeneratedClient(page, index, { deferFetch = false } = {}, ver
   assert.equal(config.indexEndpoint, page.endpoint, `${page.locale} serializes its own endpoint`);
   assert.ok(html.includes(config.searchCopy.heading), `${page.locale} built DOM contains localized heading`);
   assert.ok(html.includes(config.searchCopy.placeholder), `${page.locale} built DOM contains localized placeholder`);
-  const ids = ['to-top', 'quick-overlay', 'panel-menu', 'panel-search', 'quick-menu', 'quick-search', 'quick-search-input', 'quick-search-results'];
+  const ids = ['quick-overlay', 'panel-menu', 'panel-search', 'quick-menu', 'quick-search', 'quick-search-input', 'quick-search-results'];
+  if (page.locale === 'hy') ids.push('to-top');
   if (hasAlphabet) ids.push('panel-alpha', 'quick-alpha');
   const elements = Object.fromEntries(ids.map((id) => [id, new Element()]));
   const close = new Element(); const configElement = new Element(); configElement.dataset = { quickSearchConfig: JSON.stringify(config) };
@@ -96,6 +99,10 @@ for (const page of pages) {
     assert.ok(run.elements['quick-search-results'].innerHTML.includes(run.config.searchCopy.no_results), `${page.locale} all-invalid set reaches localized no-results state`);
     assert.ok(run.elements['panel-search'].classList.contains('flex'), `${page.locale} panel remains usable after all-invalid set`);
   });
+  if (page.locale !== 'hy') await withGeneratedClient(page, [], {}, async (run) => {
+    if (run.hasAlphabet) { run.elements['quick-alpha'].fire('click'); assert.ok(run.elements['panel-alpha'].classList.contains('flex')); run.documentEvents.get('keydown')?.({ key: 'Escape' }); }
+    assert.equal(run.elements['to-top'], undefined, `${page.locale} keeps exactly the three requested controls`);
+  });
 }
 
 await withGeneratedClient(pages[0], Array.from({ length: 31 }, (_, index) => ({ slug: `rank-${index}`, title: 'same ranking term' })), {}, async (run) => {
@@ -115,9 +122,22 @@ await withGeneratedClient(pages[0], [], {}, async (run) => {
 
 for (const page of localizedPages) {
   const html = readFileSync(page.file, 'utf8');
-  assert.equal(html.includes('data-quick-search-config'), false, `${page.locale} localized page omits the HY QuickTools search configuration`);
-  assert.equal(html.includes('id="quick-search"'), false, `${page.locale} localized page omits the HY QuickTools search control`);
-  assert.equal(html.includes('id="quick-alpha"'), false, `${page.locale} localized page omits the HY QuickTools alphabet control`);
+  assert.ok(html.includes('data-quick-search-config'), `${page.locale} has its own QuickTools config`);
+  assert.ok(html.includes('id="quick-menu"') && html.includes('id="quick-search"'), `${page.locale} has menu and search`);
+  assert.equal(html.includes('href="/chgtnvac-erazner/"'), false, `${page.locale} does not link to HY-only feedback`);
+  const config = JSON.parse(html.match(/data-quick-search-config="([^"]+)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+  assert.equal(config.indexEndpoint, `/${page.locale}/search-index.json`);
+  const menu = html.match(/id="panel-menu"[^]*?<nav[^>]*>([^]*?)<\/nav>/)?.[1];
+  assert.ok(menu, `${page.locale} localized menu exists`);
+  for (const target of [`/${page.locale}/`, `/${page.locale}/search/`, `/${page.locale}/letter/`]) assert.ok(menu.includes(`href="${target}"`), `${page.locale} menu includes ${target}`);
+  assert.equal(menu.includes('href="/"'), false, `${page.locale} menu has no HY fallback`);
+  const alpha = html.match(/id="quick-alpha"[^]*?<\/button>/)?.[0];
+  if (alpha) assert.ok(alpha.includes(page.locale === 'ru' ? 'А–Я' : 'A–Z'));
+  const footer = html.match(/<footer\b[^]*?<\/footer>/)?.[0];
+  const description = page.locale === 'ru' ? 'Erazahan — традиционные армянские толкования снов и современные объяснения символов сновидений.' : 'Erazahan — traditional Armenian dream interpretations and modern explanations of dream symbols.';
+  assert.ok(footer?.includes(description));
+  assert.equal(footer.split(description).length - 1, 1);
+  assert.equal(footer.includes(page.locale === 'ru' ? 'Ищите опубликованные толкования снов.' : 'Search published dream meanings.'), false);
 }
 
 const hyQuickToolsAsset = readFileSync('dist/index.html', 'utf8').match(/src="(\/_astro\/QuickTools[^\"]+\.js)"/)?.[1];

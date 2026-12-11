@@ -2,9 +2,15 @@
 import { menu, ALPHABET, letterPathByLetter, normLetter } from "../lib/site";
 import { localeSearchUi, searchResultHref } from '../lib/search/locale-search-ui.mjs';
 import { listRealLocaleQuickToolsAlphabetItems } from '../lib/content-source/locale-quicktools-alphabet.mjs';
+import { localeNavigation } from '../lib/public-locale.mjs';
 
-const topMenu = menu.filter((m) => m.parent === "0");
 const { locale = 'hy' } = Astro.props;
+const topMenu = locale === 'hy' ? menu.filter((m) => m.parent === "0") : localeNavigation(locale);
+const labels = {
+  hy: { tools: 'Արագ գործիքներ', menu: 'Մենյու', sections: 'Բաժիններ', close: 'Փակել', top: 'Դեպի վեր' },
+  ru: { tools: 'Быстрые инструменты', menu: 'Меню', sections: 'Разделы', close: 'Закрыть', top: 'Наверх' },
+  en: { tools: 'Quick tools', menu: 'Menu', sections: 'Sections', close: 'Close', top: 'Back to top' },
+}[locale];
 const ui = localeSearchUi(locale);
 const prefixSlug = locale === 'ru' ? 'тест' : 'search-result-slug';
 const resultPathPrefix = searchResultHref(locale, { slug: prefixSlug }).replace(`${prefixSlug}/`, '');
@@ -13,18 +19,18 @@ const searchCopy = {
   ru: { loading: 'Загрузка…', empty_query: 'Введите поисковый запрос.', no_results: 'Ничего не найдено.', heading: 'Поиск', placeholder: 'Поиск снов…' },
   en: { loading: 'Loading…', empty_query: 'Enter a search query.', no_results: 'No results found.', heading: 'Search', placeholder: 'Search dreams…' },
 }[locale];
-const clientConfig = JSON.stringify({ indexEndpoint: ui.indexPath, resultPathPrefix, searchCopy });
+const clientConfig = JSON.stringify({ indexEndpoint: ui.indexPath, resultPathPrefix, searchCopy, ...(locale === 'hy' ? {} : { accessibleDialog: true }) });
 const localeAlphabetItems = locale === 'hy' ? null : listRealLocaleQuickToolsAlphabetItems(locale);
 const localeAlphabetCopy = locale === 'ru' ? 'Алфавит' : 'Alphabet';
-const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
+const localeAlphabetGlyph = locale === 'ru' ? 'А–Я' : 'A–Z';
 ---
 
-<div class="fixed bottom-4 right-4 z-40 flex flex-col gap-2" aria-label="Արագ գործիքներ">
+<div class="fixed bottom-4 right-4 z-40 flex flex-col gap-2" aria-label={labels.tools}>
   <button
     id="quick-menu"
     type="button"
-    title="Մենյու"
-    aria-label="Մենյու"
+    title={labels.menu}
+    aria-label={labels.menu}
     aria-expanded="false"
     aria-controls="panel-menu"
     class="grid size-11 place-items-center rounded-full border border-white/10 bg-night-800/80 text-slate-200 shadow-lg shadow-black/40 backdrop-blur transition hover:-translate-y-0.5 hover:border-violet-400/60 hover:bg-violet-500/20 hover:text-white"
@@ -54,7 +60,7 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
     >
       Ա
     </button>
-  ) : localeAlphabetItems.length ? (
+  ) : (
     <button
       id="quick-alpha"
       type="button"
@@ -66,24 +72,24 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
     >
       {localeAlphabetGlyph}
     </button>
-  ) : null}
-  <a
+  )}
+  {locale === 'hy' && <a
     href="/chgtnvac-erazner/"
     title="Նամակ"
     aria-label="Նամակ"
     class="grid size-11 place-items-center rounded-full border border-white/10 bg-night-800/80 text-slate-200 shadow-lg shadow-black/40 backdrop-blur transition hover:-translate-y-0.5 hover:border-violet-400/60 hover:bg-violet-500/20 hover:text-white"
   >
     <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-10 6L2 7"></path></svg>
-  </a>
-  <button
-    id="to-top"
-    type="button"
-    title="Դեպի վեր"
-    aria-label="Դեպի վեր"
-    class="hidden size-11 place-items-center rounded-full border border-white/10 bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-lg shadow-violet-900/40 transition hover:-translate-y-0.5 hover:from-violet-400 hover:to-indigo-500"
-  >
-    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>
-  </button>
+  </a>}
+  {locale === 'hy' && <button
+      id="to-top"
+      type="button"
+      title={labels.top}
+      aria-label={labels.top}
+      class="hidden size-11 place-items-center rounded-full border border-white/10 bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-lg shadow-violet-900/40 transition hover:-translate-y-0.5 hover:from-violet-400 hover:to-indigo-500"
+    >
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>
+    </button>}
 </div>
 
 <div
@@ -91,18 +97,19 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
   class="fixed inset-0 z-[60] hidden items-center justify-center bg-night-950/70 p-4 backdrop-blur-sm"
   role="dialog"
   aria-modal="true"
+  aria-label={locale === 'hy' ? undefined : labels.tools}
 >
   <div
     id="panel-menu"
     class="hidden max-h-[85vh] w-full max-w-sm flex-col overflow-y-auto rounded-2xl border border-white/10 bg-night-900 p-5 shadow-2xl shadow-black/60"
   >
     <div class="flex items-center justify-between gap-4">
-      <h2 class="font-display text-xl font-bold text-white">Մենյու</h2>
-      <button type="button" class="quick-close grid size-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-violet-400/60 hover:text-white" aria-label="Փակել">
+      <h2 class="font-display text-xl font-bold text-white">{labels.menu}</h2>
+      <button type="button" class="quick-close grid size-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-violet-400/60 hover:text-white" aria-label={labels.close}>
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
       </button>
     </div>
-    <nav class="mt-4 flex flex-col gap-1" aria-label="Բաժիններ">
+    <nav class="mt-4 flex flex-col gap-1" aria-label={labels.sections}>
       {topMenu.map((m) => (
         <a href={m.href} class="flex items-center justify-between rounded-xl px-3 py-2.5 text-base font-medium text-slate-200 transition hover:bg-white/5 hover:text-white">
           {m.label}
@@ -118,14 +125,14 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
   >
     <div class="flex items-center justify-between gap-4 border-b border-white/10 p-5">
       <h2 class="font-display text-xl font-bold text-white">{searchCopy.heading}</h2>
-      <button type="button" class="quick-close grid size-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-violet-400/60 hover:text-white" aria-label="Փակել">
+      <button type="button" class="quick-close grid size-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-violet-400/60 hover:text-white" aria-label={labels.close}>
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
       </button>
     </div>
     <div class="p-5" data-quick-search-config={clientConfig}>
       <div class="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2 transition focus-within:border-violet-400/60 focus-within:ring-2 focus-within:ring-violet-500/30">
         <svg class="ml-2 size-5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.35-4.35"></path></svg>
-        <input id="quick-search-input" type="search" placeholder={searchCopy.placeholder} autocomplete="off" class="w-full bg-transparent px-2 py-2.5 text-white placeholder:text-slate-400 outline-none" />
+        <input id="quick-search-input" type="search" aria-label={locale === 'hy' ? undefined : searchCopy.heading} placeholder={searchCopy.placeholder} autocomplete="off" class="w-full bg-transparent px-2 py-2.5 text-white placeholder:text-slate-400 outline-none" />
       </div>
       <div id="quick-search-results" class="mt-4 max-h-[55vh] overflow-y-auto"></div>
     </div>
@@ -138,7 +145,7 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
     >
       <div class="flex items-center justify-between gap-4">
         <h2 class="font-display text-xl font-bold text-white">Այբուբեն</h2>
-        <button type="button" class="quick-close grid size-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-violet-400/60 hover:text-white" aria-label="Փակել">
+        <button type="button" class="quick-close grid size-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-violet-400/60 hover:text-white" aria-label={labels.close}>
           <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
         </button>
       </div>
@@ -153,14 +160,14 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
         })}
       </div>
     </div>
-  ) : localeAlphabetItems.length ? (
+  ) : (
     <div
       id="panel-alpha"
       class="hidden max-h-[85vh] w-full max-w-lg flex-col overflow-y-auto rounded-2xl border border-white/10 bg-night-900 p-5 shadow-2xl shadow-black/60"
     >
       <div class="flex items-center justify-between gap-4">
         <h2 class="font-display text-xl font-bold text-white">{localeAlphabetCopy}</h2>
-        <button type="button" class="quick-close grid size-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-violet-400/60 hover:text-white" aria-label="Փակել">
+        <button type="button" class="quick-close grid size-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-violet-400/60 hover:text-white" aria-label={labels.close}>
           <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
         </button>
       </div>
@@ -169,8 +176,9 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
           <a href={item.href} class="grid aspect-square place-items-center rounded-xl border border-white/10 bg-white/5 font-semibold text-slate-200 transition hover:scale-105 hover:border-violet-400/60 hover:bg-violet-500/20 hover:text-white">{item.label}</a>
         ))}
       </div>
+      {localeAlphabetItems.length === 0 && <p class="mt-4 text-sm text-slate-400">{locale === 'ru' ? 'В этом разделе пока нет опубликованных толкований.' : 'There are no published dream meanings in this section yet.'}</p>}
     </div>
-  ) : null}
+  )}
 </div>
 
 <script>
@@ -209,13 +217,16 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
     indexEndpoint: string;
     resultPathPrefix: string;
     searchCopy: { loading: string; empty_query: string; no_results: string };
+    accessibleDialog?: boolean;
   };
 
   let searchIndex: SearchIndex | null = null;
   let preparedSearchIndex: ReturnType<typeof prepareSearchIndex> | null = null;
   let searchIndexLoaded = false;
+  let activePanel: PanelKey | null = null;
 
   function closePanels() {
+    const returnTo = activePanel;
     overlay?.classList.add('hidden');
     overlay?.classList.remove('flex');
     panelKeys.forEach((key) => {
@@ -224,9 +235,12 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
       panel?.classList.remove('flex');
       quickButtons[key]?.setAttribute('aria-expanded', 'false');
     });
+    activePanel = null;
+    if (searchConfig.accessibleDialog && returnTo) quickButtons[returnTo]?.focus();
   }
 
   function openPanel(name: PanelKey) {
+    activePanel = name;
     panelKeys.forEach((key) => {
       const open = key === name;
       panels[key]?.classList.toggle('hidden', !open);
@@ -240,6 +254,8 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
       loadSearchIndex();
       if (searchInput) searchInput.focus();
       runQuickSearch();
+    } else if (searchConfig.accessibleDialog) {
+      panels[name]?.querySelector<HTMLButtonElement>('.quick-close')?.focus();
     }
   }
 
@@ -260,11 +276,17 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closePanels();
+    if (e.key === 'Tab' && searchConfig.accessibleDialog && activePanel) {
+      const focusable = Array.from(panels[activePanel]?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])') ?? []);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !panels[activePanel]?.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || !panels[activePanel]?.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    }
   });
 
-  window.addEventListener(
-    'scroll',
-    () => {
+  function updateToTop() {
       if (window.scrollY > 400) {
         toTop?.classList.remove('hidden');
         toTop?.classList.add('grid');
@@ -272,10 +294,8 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А' : 'A';
         toTop?.classList.add('hidden');
         toTop?.classList.remove('grid');
       }
-    },
-    { passive: true }
-  );
-
+  }
+  window.addEventListener('scroll', updateToTop, { passive: true });
   toTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
   async function loadSearchIndex() {

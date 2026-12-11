@@ -10,6 +10,6 @@ const copy = localeUiCopy(locale);
 const availability = loadPublishedLocaleAvailability(locale);
 ---
 
-<Layout title={copy.home.title} description={copy.home.description} locale={locale} alternates={staticPageAlternates('home', locale)} indexing={{ pageType: 'home', hasPublishedContent: availability.available }}>
+<Layout title="Сонник — толкование снов и значение сновидений | Erazahan" description="Узнайте, к чему снятся различные символы, люди, животные и события. Сонник Erazahan — традиционные армянские толкования снов и современные объяснения." locale={locale} alternates={staticPageAlternates('home', locale)} indexing={{ pageType: 'home', hasPublishedContent: availability.available }}>
   <LocaleHomePage locale={locale} />
 </Layout>

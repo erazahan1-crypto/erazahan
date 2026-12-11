@@ -52,7 +52,9 @@ for (const locale of ['ru', 'en']) {
   assert.match(html, new RegExp(`<meta name="robots" content="${robots}">`));
   assert.ok(html.includes(copy.heading), `${locale} root renders localized alphabet heading`);
   assert.ok(html.includes(`href="${root}"`), `${locale} root breadcrumb stays in locale`);
-  const actualHrefs = [...html.matchAll(new RegExp(`href="${root}letter/([^\"]+)/"`, 'g'))].map((match) => match[1]);
+  const alphabetArticle = html.match(new RegExp(`<article\\b[^>]*data-locale-alphabet="${locale}"[^>]*>[\\s\\S]*?<\\/article>`))?.[0];
+  assert.ok(alphabetArticle, `${locale} alphabet article exists`);
+  const actualHrefs = [...alphabetArticle.matchAll(new RegExp(`href="${root}letter/([^\"]+)/"`, 'g'))].map((match) => match[1]);
   const expectedRouteKeys = groups.map((group) => group.route_key);
   assert.deepEqual(actualHrefs, expectedRouteKeys, `${locale} root renders every populated canonical alphabet group once and in canonical order`);
   assert.equal(new Set(actualHrefs).size, actualHrefs.length, `${locale} root has no duplicate letter links`);
