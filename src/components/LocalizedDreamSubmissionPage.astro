@@ -1,0 +1,93 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { PUBLICATION_NOTICE_VERSION } from '../lib/publication-notice.mjs';
+
+interface Props { locale: 'ru' | 'en'; }
+const { locale } = Astro.props;
+const copy = locale === 'ru' ? {
+  title: 'Отправить сон | Erazahan', description: 'Расскажите о сне, толкование которого не удалось найти в соннике.', eyebrow: 'Erazahan', heading: 'Отправить сон', intro: 'Расскажите о сне, если не нашли его толкование. Мы рассмотрим описание и подготовим ответ, когда это будет возможно.', formHeading: 'Опишите свой сон', formIntro: 'Пожалуйста, укажите только то, чем готовы поделиться.', name: 'Ваше имя', nameOptional: 'необязательно', namePlaceholder: 'Как к вам обращаться', email: 'Электронная почта', emailPlaceholder: 'you@example.com', emailNote: 'Email не публикуется и используется только для ответа на ваш запрос.', dream: 'Описание сна', dreamPlaceholder: 'Опишите сон как можно подробнее…', submit: 'Отправить сон', sending: 'Отправляем…', privacy: 'Не включайте в описание конфиденциальные сведения или персональные данные других людей.', publicationNotice: 'После подготовки толкования ваш сон и ответ будут опубликованы на сайте. Указанное вами имя может отображаться публично. Электронная почта не публикуется.', success: 'Спасибо. Ваш сон отправлен на рассмотрение.', network: 'Не удалось отправить сон. Проверьте подключение и попробуйте ещё раз.', nameLong: 'Имя не должно превышать 80 символов.', emailRequired: 'Укажите электронную почту.', emailInvalid: 'Укажите корректный адрес электронной почты.', dreamRequired: 'Опишите свой сон.', dreamShort: 'Описание сна должно содержать не менее 20 символов.', dreamLong: 'Описание сна не должно превышать 5000 символов.', publishedHeading: 'Опубликованные ответы', how: 'Что происходит дальше', steps: ['Вы отправляете описание сна.', 'Мы рассматриваем запрос.', 'Ответ придёт на указанную почту, когда будет готов.'], turnstileRequired: 'Подтвердите, что вы не робот.', turnstileUnavailable: 'Отправка временно недоступна. Попробуйте позже.',
+} : {
+  title: 'Submit a Dream | Erazahan', description: 'Tell us about a dream you could not find in the dream dictionary.', eyebrow: 'Erazahan', heading: 'Submit a Dream', intro: 'Tell us about a dream if you could not find its meaning. We will review the description and prepare a reply when possible.', formHeading: 'Describe your dream', formIntro: 'Please include only information you are comfortable sharing.', name: 'Your name', nameOptional: 'optional', namePlaceholder: 'How should we address you?', email: 'Email address', emailPlaceholder: 'you@example.com', emailNote: 'Your email is not published and is used only to reply to your request.', dream: 'Dream description', dreamPlaceholder: 'Describe the dream in as much detail as you can…', submit: 'Submit dream', sending: 'Sending…', privacy: 'Do not include confidential information or another person’s personal data in the dream description.', publicationNotice: 'Once interpreted, your dream and its interpretation will be published on the website. Your provided name may be displayed publicly. Your email address will not be published.', success: 'Thank you. Your dream has been submitted for review.', network: 'Your dream could not be sent. Check your connection and try again.', nameLong: 'Name must not exceed 80 characters.', emailRequired: 'Enter your email address.', emailInvalid: 'Enter a valid email address.', dreamRequired: 'Describe your dream.', dreamShort: 'Dream description must contain at least 20 characters.', dreamLong: 'Dream description must not exceed 5000 characters.', publishedHeading: 'Published answers', how: 'What happens next', steps: ['You send your dream description.', 'We review the request.', 'A reply will be sent to the email address you provided when ready.'], turnstileRequired: 'Please complete the security check.', turnstileUnavailable: 'Submission is temporarily unavailable. Please try again later.',
+};
+const config = JSON.stringify({ locale, copy });
+---
+
+<Layout title={copy.title} description={copy.description} locale={locale} robots="noindex, nofollow">
+  <section class="relative overflow-hidden" data-localized-dream-submission data-config={config}>
+    <div class="pointer-events-none absolute inset-0" aria-hidden="true"><div class="starfield absolute inset-0 opacity-40"></div><div class="absolute left-1/2 top-0 h-64 w-[32rem] -translate-x-1/2 rounded-full bg-violet-600/15 blur-3xl"></div></div>
+    <div class="relative mx-auto max-w-3xl px-4 pb-3 pt-8 text-center sm:px-6 sm:pb-7 sm:pt-11">
+      <span class="inline-flex size-10 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-400/5 text-xl text-amber-200" aria-hidden="true">✦</span>
+      <p class="mt-3 text-sm font-semibold text-amber-200">{copy.eyebrow}</p><h1 class="mt-2 font-display text-3xl font-bold leading-tight text-white sm:text-4xl">{copy.heading}</h1>
+      <p class="mx-auto mt-3 max-w-2xl text-base leading-7 text-slate-300">{copy.intro}</p>
+    </div>
+    <div class="relative mx-auto max-w-3xl px-4 pb-8 sm:px-6 sm:pb-12">
+      <div class="rounded-2xl border border-white/10 bg-white/[0.055] p-4 shadow-xl shadow-violet-950/15 sm:p-7">
+        <h2 class="font-display text-xl font-bold text-white sm:text-2xl">{copy.formHeading}</h2><p class="mt-1 text-sm leading-6 text-slate-300">{copy.formIntro}</p>
+        <form class="mt-5 space-y-4" data-dream-form novalidate>
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="publication_notice_version" value={PUBLICATION_NOTICE_VERSION} />
+          <div><label class="block text-sm font-semibold text-slate-100" for="dream-name">{copy.name} <span class="font-normal text-slate-400">({copy.nameOptional})</span></label><input id="dream-name" name="name" type="text" autocomplete="name" maxlength="80" placeholder={copy.namePlaceholder} class="mt-1.5 min-h-13 w-full rounded-xl border border-white/10 bg-night-950/60 px-4 py-3 text-base text-white placeholder:text-slate-500 outline-none focus:border-violet-400/70 focus:ring-2 focus:ring-violet-500/25" /><p class="mt-1.5 hidden text-sm text-rose-300" data-error-for="name"></p></div>
+          <div><label class="block text-sm font-semibold text-slate-100" for="dream-email">{copy.email}</label><input id="dream-email" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="254" placeholder={copy.emailPlaceholder} aria-describedby="email-note" class="mt-1.5 min-h-13 w-full rounded-xl border border-white/10 bg-night-950/60 px-4 py-3 text-base text-white placeholder:text-slate-500 outline-none focus:border-violet-400/70 focus:ring-2 focus:ring-violet-500/25" /><p id="email-note" class="mt-2 text-sm leading-5 text-slate-400">{copy.emailNote}</p><p class="mt-1.5 hidden text-sm text-rose-300" data-error-for="email"></p></div>
+          <div><div class="flex items-center justify-between gap-3"><label class="block text-sm font-semibold text-slate-100" for="dream-text">{copy.dream}</label><span class="text-xs tabular-nums text-slate-400"><span data-dream-count>0</span>/5000</span></div><textarea id="dream-text" name="dream_text" rows="8" required minlength="20" maxlength="5000" placeholder={copy.dreamPlaceholder} class="mt-1.5 min-h-36 w-full resize-y rounded-xl border border-white/10 bg-night-950/60 px-4 py-3 text-base leading-7 text-white placeholder:text-slate-500 outline-none focus:border-violet-400/70 focus:ring-2 focus:ring-violet-500/25 sm:min-h-40"></textarea><p class="mt-1.5 hidden text-sm text-rose-300" data-error-for="dream_text"></p></div>
+          <div class="sr-only" aria-hidden="true"><label for="dream-website">Website</label><input id="dream-website" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+          <p class="rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-sm leading-6 text-amber-100">{copy.privacy}</p><p class="rounded-xl border border-amber-300/25 bg-amber-400/10 px-4 py-3 text-sm font-medium leading-6 text-amber-50">{copy.publicationNotice}</p>
+          <div data-turnstile data-turnstile-action="dream_submit" class="mt-4"></div>
+          <button type="submit" class="inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-gradient-to-r from-violet-500 to-indigo-600 px-6 py-3 text-base font-semibold text-white shadow-lg shadow-violet-950/40 transition hover:from-violet-400 hover:to-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 disabled:cursor-wait disabled:opacity-60"><span data-submit-label>{copy.submit}</span></button>
+          <div class="hidden rounded-xl border px-4 py-3 text-base leading-6" role="status" aria-live="polite" data-form-status></div>
+        </form>
+      </div>
+      <section class="mt-6 rounded-2xl border border-white/8 bg-night-900/50 p-4 sm:p-6"><h2 class="font-display text-xl font-bold text-white sm:text-2xl">{copy.how}</h2><ol class="mt-4 grid gap-3 sm:grid-cols-3">{copy.steps.map((step, index) => <li class="flex gap-3 text-sm leading-6 text-slate-300"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-violet-500/20 font-semibold text-violet-200">{index + 1}</span>{step}</li>)}</ol></section>
+      <section class="mt-6 hidden rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-6" data-localized-published><h2 class="font-display text-xl font-bold text-white sm:text-2xl">{copy.publishedHeading}</h2><div class="mt-4 min-w-0 space-y-3" data-localized-published-list></div></section>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-localized-dream-submission]');
+  const config = JSON.parse(root?.dataset.config || '{}') as { locale: 'ru' | 'en'; copy: Record<string, string> };
+  const form = root?.querySelector<HTMLFormElement>('[data-dream-form]');
+  const dream = form?.querySelector<HTMLTextAreaElement>('[name="dream_text"]');
+  const count = form?.querySelector<HTMLElement>('[data-dream-count]'); const status = form?.querySelector<HTMLElement>('[data-form-status]');
+  const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]'); const label = form?.querySelector<HTMLElement>('[data-submit-label]');
+  const turnstileContainer = root?.querySelector<HTMLElement>('[data-turnstile]');
+  let turnstileWidgetId: string | null = null;
+  let turnstileReady = false;
+  const setError = (name: string, message = '') => { const output = form?.querySelector<HTMLElement>(`[data-error-for="${name}"]`); const field = form?.elements.namedItem(name); if (output) { output.textContent = message; output.classList.toggle('hidden', !message); } if (field instanceof HTMLElement) field.setAttribute('aria-invalid', message ? 'true' : 'false'); };
+  const setStatus = (message: string, success: boolean) => { if (!status) return; status.textContent = message; status.className = `rounded-xl border px-4 py-3 text-base leading-6 ${success ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' : 'border-rose-400/30 bg-rose-400/10 text-rose-200'}`; };
+  const validate = () => { if (!form) return false; const data = new FormData(form); const name = String(data.get('name') ?? '').trim(); const email = String(data.get('email') ?? '').trim(); const text = String(data.get('dream_text') ?? '').trim(); const emailField = form.elements.namedItem('email') as HTMLInputElement; setError('name', name.length > 80 ? config.copy.nameLong : ''); setError('email', !email ? config.copy.emailRequired : email.length > 254 || !emailField.validity.valid ? config.copy.emailInvalid : ''); setError('dream_text', !text ? config.copy.dreamRequired : text.length < 20 ? config.copy.dreamShort : text.length > 5000 ? config.copy.dreamLong : ''); return name.length <= 80 && Boolean(email) && email.length <= 254 && emailField.validity.valid && text.length >= 20 && text.length <= 5000; };
+  const turnstileApi = () => (window as unknown as { turnstile?: { render: (el: HTMLElement, options: Record<string, string>) => string; getResponse: (id?: string) => string; reset: (id?: string) => void } }).turnstile;
+  const resetTurnstile = () => { if (turnstileReady && turnstileWidgetId) { try { turnstileApi()?.reset(turnstileWidgetId); } catch { /* noop */ } } };
+  const disableSubmit = (message: string) => { if (button) button.disabled = true; if (status) { status.textContent = message; status.className = 'rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-base leading-6 text-amber-100'; } };
+  const renderTurnstile = (siteKey: string) => { if (!turnstileContainer) return; const api = document.createElement('script'); api.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; api.async = true; api.defer = true; api.onload = () => { const render = turnstileApi()?.render; if (render && turnstileContainer) { try { turnstileWidgetId = render(turnstileContainer, { sitekey: siteKey, action: 'dream_submit', theme: 'dark' }); turnstileReady = true; } catch { /* keep fail-closed */ } } }; document.head.appendChild(api); };
+  if (root && form) {
+    fetch('/api/turnstile-config', { cache: 'no-store' }).then((response) => (response.ok ? response.json() : Promise.reject(new Error('unavailable')))).then((result: { siteKey?: unknown }) => { const siteKey = typeof result?.siteKey === 'string' && result.siteKey ? result.siteKey : ''; if (!siteKey) { disableSubmit(config.copy.turnstileUnavailable); return; } renderTurnstile(siteKey); }).catch(() => { disableSubmit(config.copy.turnstileUnavailable); });
+  }
+  dream?.addEventListener('input', () => { if (count && dream) count.textContent = String(dream.value.length); });
+  form?.addEventListener('submit', async (event) => { event.preventDefault(); if (!form || !button || !label || button.disabled) return; status?.classList.add('hidden'); if (!validate()) return; const token = turnstileReady && turnstileWidgetId ? (turnstileApi()?.getResponse(turnstileWidgetId) || '') : ''; if (!token) { setStatus(config.copy.turnstileRequired, false); resetTurnstile(); return; } button.disabled = true; label.textContent = config.copy.sending; try { const data = new FormData(form); data.set('turnstile_token', token); const response = await fetch('/api/dreams', { method: 'POST', body: data }); const result = await response.json().catch(() => ({})); if (!response.ok || !result.ok) throw new Error(typeof result.error === 'string' ? result.error : config.copy.network); form.reset(); if (count) count.textContent = '0'; ['name', 'email', 'dream_text'].forEach((name) => setError(name)); setStatus(typeof result.message === 'string' ? result.message : config.copy.success, true); } catch (error) { setStatus(error instanceof Error ? error.message : config.copy.network, false); } finally { resetTurnstile(); button.disabled = false; label.textContent = config.copy.submit; } });
+  const publishedSection = root?.querySelector<HTMLElement>('[data-localized-published]');
+  const publishedList = publishedSection?.querySelector<HTMLElement>('[data-localized-published-list]');
+  if (publishedSection && publishedList) {
+    const publishedBase = config.locale === 'ru' ? '/ru/otpravit-son/' : '/en/submit-dream/';
+    fetch(`/api/published-dreams?locale=${config.locale}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('unavailable'))))
+      .then((result) => {
+        const dreams = Array.isArray(result?.dreams) ? result.dreams : [];
+        if (!dreams.length) return;
+        publishedSection.classList.remove('hidden');
+        for (const dream of dreams) {
+          const card = document.createElement('a');
+          card.className = 'block min-w-0 rounded-xl border border-white/10 bg-night-950/50 p-4 transition hover:border-violet-300/40 hover:bg-white/[0.06]';
+          card.href = `${publishedBase}${encodeURIComponent(String(dream.id))}/`;
+          const title = document.createElement('p');
+          title.className = 'font-semibold text-white';
+          title.textContent = String(dream.dream_text || '').slice(0, 140);
+          const meta = document.createElement('p');
+          meta.className = 'mt-1 text-sm text-slate-400';
+          meta.textContent = dream.name || '';
+          card.append(title, meta);
+          publishedList.append(card);
+        }
+      })
+      .catch(() => {});
+  }
+</script>

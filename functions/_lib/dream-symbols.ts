@@ -147,3 +147,86 @@ export function buildDreamInterpretationContext(dreamText: string, links: DreamS
     }),
   };
 }
+
+export interface SymbolLinksDatabase {
+  prepare(query: string): {
+    bind(...values: (string | number | null)[]): { all<T>(): Promise<{ results: T[] }> };
+  };
+}
+
+export interface DreamSymbolLinkRow {
+  symbol_text: string;
+  post_slug: string;
+}
+
+export function listDreamSymbolLinks(db: SymbolLinksDatabase, dreamId: string): Promise<DreamSymbolLinkRow[]> {
+  return db
+    .prepare('SELECT symbol_text, post_slug FROM dream_symbol_links WHERE dream_id = ? ORDER BY created_at ASC')
+    .bind(dreamId)
+    .all<DreamSymbolLinkRow>()
+    .then((result) => result.results);
+}
+
+export interface SymbolLocaleIndexEntry {
+  path: string;
+  title: string;
+}
+
+export interface SymbolLocaleIndex {
+  schema_version?: number;
+  entries: Record<string, Partial<Record<'ru' | 'en', SymbolLocaleIndexEntry>>>;
+}
+
+export interface LocalizedSymbolLink {
+  symbol: string;
+  path: string;
+  title: string;
+}
+
+// HY canonical slugs permit Armenian Unicode and only forbid path separators,
+// query/hash markers, whitespace and control characters (see assertPublicSlug).
+const SAFE_HY_SLUG = /^[^/\s?#%\\\u0000-\u001f\u007f]{1,300}$/;
+const SAFE_LOCALIZED_PATH = /^\/(ru|en)\/[^/?#\s]+\/$/;
+
+// The asset is public and served over the network, so treat it as untrusted:
+// validate every entry and silently drop anything malformed or cross-locale.
+export function parseSymbolLocaleIndex(value: unknown): SymbolLocaleIndex {
+  const empty: SymbolLocaleIndex = { entries: {} };
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return empty;
+  const raw = value as { entries?: unknown };
+  if (!raw.entries || typeof raw.entries !== 'object' || Array.isArray(raw.entries)) return empty;
+
+  const entries: SymbolLocaleIndex['entries'] = {};
+  for (const [slug, locales] of Object.entries(raw.entries as Record<string, unknown>)) {
+    if (!SAFE_HY_SLUG.test(slug)) continue;
+    if (!locales || typeof locales !== 'object' || Array.isArray(locales)) continue;
+    const entry: Partial<Record<'ru' | 'en', SymbolLocaleIndexEntry>> = {};
+    for (const locale of ['ru', 'en'] as const) {
+      const item = (locales as Record<string, unknown>)[locale];
+      if (!item || typeof item !== 'object') continue;
+      const path = (item as { path?: unknown }).path;
+      const title = (item as { title?: unknown }).title;
+      if (typeof path !== 'string' || typeof title !== 'string') continue;
+      if (!SAFE_LOCALIZED_PATH.test(path) || !path.startsWith(`/${locale}/`)) continue;
+      if (!title.trim() || title.length > 300) continue;
+      entry[locale] = { path, title };
+    }
+    entries[slug] = entry;
+  }
+  return { entries };
+}
+
+// Returns only links that have a published localized article for the requested
+// locale. Links without a translation (or with an invalid/foreign path) are
+// hidden so the localized block never emits a broken or wrong-language link.
+export function selectLocalizedSymbolLinks(
+  locale: 'ru' | 'en',
+  links: DreamSymbolLinkRow[],
+  index: SymbolLocaleIndex,
+): LocalizedSymbolLink[] {
+  return links.flatMap((link) => {
+    const entry = index.entries[link.post_slug]?.[locale];
+    if (!entry) return [];
+    return [{ symbol: link.symbol_text, path: entry.path, title: entry.title }];
+  });
+}

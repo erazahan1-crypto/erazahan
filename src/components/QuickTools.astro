@@ -7,9 +7,9 @@ import { localeNavigation } from '../lib/public-locale.mjs';
 const { locale = 'hy' } = Astro.props;
 const topMenu = locale === 'hy' ? menu.filter((m) => m.parent === "0") : localeNavigation(locale);
 const labels = {
-  hy: { tools: 'Արագ գործիքներ', menu: 'Մենյու', sections: 'Բաժիններ', close: 'Փակել', top: 'Դեպի վեր' },
-  ru: { tools: 'Быстрые инструменты', menu: 'Меню', sections: 'Разделы', close: 'Закрыть', top: 'Наверх' },
-  en: { tools: 'Quick tools', menu: 'Menu', sections: 'Sections', close: 'Close', top: 'Back to top' },
+  hy: { tools: 'Արագ գործիքներ', menu: 'Մենյու', sections: 'Բաժիններ', close: 'Փակել', top: 'Դեպի վեր', submitDream: 'Ուղարկել երազ' },
+  ru: { tools: 'Быстрые инструменты', menu: 'Меню', sections: 'Разделы', close: 'Закрыть', top: 'Наверх', submitDream: 'Отправить сон' },
+  en: { tools: 'Quick tools', menu: 'Menu', sections: 'Sections', close: 'Close', top: 'Back to top', submitDream: 'Submit a dream' },
 }[locale];
 const ui = localeSearchUi(locale);
 const prefixSlug = locale === 'ru' ? 'тест' : 'search-result-slug';
@@ -72,6 +72,19 @@ const localeAlphabetGlyph = locale === 'ru' ? 'А–Я' : 'A–Z';
     >
       {localeAlphabetGlyph}
     </button>
+  )}
+  {locale !== 'hy' && (
+    <a
+      id="quick-dream-submit"
+      href={locale === 'ru' ? '/ru/otpravit-son/' : '/en/submit-dream/'}
+      title={labels.submitDream}
+      aria-label={labels.submitDream}
+      data-dream-submit-reveal
+      style="display:none"
+      class="grid size-11 place-items-center rounded-full border border-white/10 bg-night-800/80 text-slate-200 shadow-lg shadow-black/40 backdrop-blur transition hover:-translate-y-0.5 hover:border-violet-400/60 hover:bg-violet-500/20 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+    >
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-10 6L2 7"></path></svg>
+    </a>
   )}
   {locale === 'hy' && <a
     href="/chgtnvac-erazner/"

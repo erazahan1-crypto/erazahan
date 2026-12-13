@@ -39,6 +39,7 @@ const record = (id, overrides = {}) => ({
   updated_at: '2026-01-01T00:00:00.000Z',
   answered_at: '2026-01-01T00:00:00.000Z',
   status: 'answered',
+  locale: 'hy',
   featured_home: 1,
   email: `private-${id}@example.com`,
   ip: '192.0.2.1',
@@ -62,13 +63,18 @@ assert.doesNotMatch(JSON.stringify(cards), /private-|example\.com|192\.0\.2\.1|P
 assert.deepEqual(Object.keys(cards[0]).sort(), ['excerpt', 'title', 'url']);
 
 let featuredQuery = '';
+let featuredValues = [];
 const publicResponse = await getPublishedDreams({
   request: new Request('https://erazahan.info/api/published-dreams?featured=home'),
   env: {
     DREAMS_DB: {
       prepare(query) {
         featuredQuery = query;
-        return { all: async () => ({ results: fixtureRows }) };
+        const statement = {
+          bind(...values) { featuredValues = values; return statement; },
+          all: async () => ({ results: fixtureRows }),
+        };
+        return statement;
       },
     },
   },
@@ -76,9 +82,11 @@ const publicResponse = await getPublishedDreams({
 assert.equal(publicResponse.status, 200);
 assert.match(featuredQuery, /featured_home = 1/);
 assert.match(featuredQuery, /status = 'answered'/);
+assert.match(featuredQuery, /locale = \?/);
 assert.match(featuredQuery, /TRIM\(answer_text\) <> ''/);
 assert.match(featuredQuery, /ORDER BY COALESCE\(answered_at, updated_at, created_at\) DESC/);
-assert.match(featuredQuery, /LIMIT 6/);
+assert.match(featuredQuery, /LIMIT \?/);
+assert.deepEqual(featuredValues, ['hy', HOMEPAGE_FEATURED_LIMIT]);
 const publicBody = await publicResponse.json();
 assert.equal(publicBody.dreams.length, 6);
 assert.doesNotMatch(JSON.stringify(publicBody), /email|\bip\b|name|public-7@example/);
@@ -86,7 +94,10 @@ assert.equal(publicBody.dreams[0].url, '/chgtnvac-erazner/public-7/');
 
 const emptyResponse = await getPublishedDreams({
   request: new Request('https://erazahan.info/api/published-dreams?featured=home'),
-  env: { DREAMS_DB: { prepare: () => ({ all: async () => ({ results: [] }) }) } },
+  env: { DREAMS_DB: { prepare: () => {
+    const statement = { bind: () => statement, all: async () => ({ results: [] }) };
+    return statement;
+  } } },
 });
 assert.deepEqual(await emptyResponse.json(), { ok: true, dreams: [] });
 

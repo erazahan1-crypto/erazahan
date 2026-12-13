@@ -3,6 +3,7 @@ import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import QuickTools from "../components/QuickTools.astro";
+import DreamSubmitDiscovery from "../components/DreamSubmitDiscovery.astro";
 import { SITE } from "../lib/config";
 import { websiteSchema } from "../lib/seo";
 import { serializeJsonForHtmlScript } from '../lib/json-for-html-script.mjs';
@@ -105,6 +106,8 @@ const ogImage = image ? (image.startsWith("http") ? image : `${SITE}${image}`) :
     <Footer locale={locale} />
 
     <QuickTools locale={locale} />
+
+    {locale !== 'hy' && <DreamSubmitDiscovery />}
 
     <script>
       const revealEls = document.querySelectorAll('.reveal');

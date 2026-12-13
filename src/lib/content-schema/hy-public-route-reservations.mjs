@@ -14,6 +14,7 @@ const SYSTEM_PUBLIC_ROOT_PATHS = Object.freeze([
   'admin',
   'api',
   'dream-content-index.json',
+  'dream-symbol-locale-index.json',
   'keystatic',
   'robots.txt',
   'search-index.json',

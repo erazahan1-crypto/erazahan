@@ -22,6 +22,9 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
         <div class="min-w-0"><p class="text-xs uppercase tracking-wide text-slate-500">Дата</p><time class="mt-0.5 block text-sm text-white" data-date></time></div>
         <div class="min-w-0"><p class="text-xs uppercase tracking-wide text-slate-500">Уведомление</p><p class="mt-0.5 break-words text-sm" data-notification-status></p></div>
       </div>
+      <p class="mt-3 text-sm text-slate-300" data-locale></p>
+      <p class="mt-2 text-sm text-slate-300" data-consent-status></p>
+      <p class="mt-2 text-sm text-slate-400" data-public-preview></p>
       <div class="mt-3 flex min-w-0 flex-col gap-2 border-t border-white/10 pt-3 sm:flex-row sm:flex-wrap sm:items-center">
         <label class="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-2 text-sm font-semibold text-slate-200">
           <input type="checkbox" data-seo-index class="size-5 shrink-0 accent-violet-500" />
@@ -51,6 +54,17 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
         <button type="button" data-dream-save class="mt-3 min-h-11 w-full rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-60 sm:w-auto">Сохранить текст сна</button>
       </section>
 
+      <section class="min-w-0 rounded-2xl border border-amber-300/20 bg-amber-300/[0.04] p-4 sm:p-5">
+        <h2 class="font-display text-lg font-bold text-white">Публичная версия описания</h2>
+        <p class="mt-1 text-sm text-slate-300">Используется вместо оригинала после публикации; email не публикуется.</p>
+        <p class="mt-1 text-sm text-amber-200">Публичная версия не подменяет оригинал и не возвращается к нему автоматически: оригинальный текст сна остаётся отдельно. Пустое значение не сохраняется — нужно 20–5000 символов без HTML.</p>
+        <textarea data-public-dream-text rows="8" minlength="20" maxlength="5000" class="mt-3 min-h-48 w-full resize-y rounded-xl border border-white/10 bg-night-950/70 p-3 text-base leading-7 text-white"></textarea>
+        <button type="button" data-public-dream-save class="mt-3 min-h-11 rounded-xl border border-amber-300/30 px-4 text-sm font-semibold text-amber-200">Сохранить публичную версию</button>
+        <button type="button" data-revoke-consent class="mt-3 min-h-11 rounded-xl border border-rose-400/30 px-4 text-sm font-semibold text-rose-200">Зарегистрировать отзыв согласия</button>
+        <button type="button" data-unpublish-dream class="mt-2 hidden min-h-11 rounded-xl border border-rose-400/30 px-4 text-sm font-semibold text-rose-200">Снять с публикации (legacy HY)</button>
+        <p class="mt-2 text-xs leading-5 text-slate-400">Снятие с публикации отключает публичную страницу, показ на главной и индексацию. Запись и оригинальный текст сохраняются, согласие не подменяется.</p>
+      </section>
+
       <section class="min-w-0 rounded-2xl border border-violet-400/20 bg-violet-500/[0.06] p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -78,6 +92,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
         <button type="button" data-action="publish" class="min-h-12 rounded-xl bg-emerald-600 px-5 font-semibold text-white hover:bg-emerald-500">Опубликовать</button>
         <button type="button" data-action="resend_notification" class="hidden min-h-12 rounded-xl border border-sky-400/30 bg-sky-500/10 px-5 font-semibold text-sky-200 hover:bg-sky-500/20">Отправить уведомление</button>
       </div>
+      <p class="mt-3 hidden rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100" data-publish-note>Для опубликованной RU/EN-записи изменения ответа применяются только через «Опубликовать».</p>
       </section>
     </div>
 
@@ -93,16 +108,22 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 
   <script>
     type Status = 'pending' | 'answered' | 'rejected';
+    type Locale = 'hy' | 'ru' | 'en';
     interface DreamRecord {
       id: string;
       name: string | null;
       email: string;
       dream_text: string;
+      locale: Locale;
       status: Status;
       answer_text: string | null;
       created_at: string;
       answered_at: string | null;
       notification_sent_at: string | null;
+      publication_consent_at: string | null;
+      publication_consent_version: string | null;
+      publication_consent_revoked_at: string | null;
+      public_dream_text: string | null;
       seo_index: number | null;
       featured_home: number | null;
     }
@@ -114,6 +135,10 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     const dreamCount = document.querySelector<HTMLElement>('[data-dream-count]');
     const dreamMessage = document.querySelector<HTMLElement>('[data-dream-message]');
     const dreamSave = document.querySelector<HTMLButtonElement>('[data-dream-save]');
+    const publicDreamText = document.querySelector<HTMLTextAreaElement>('[data-public-dream-text]');
+    const publicDreamSave = document.querySelector<HTMLButtonElement>('[data-public-dream-save]');
+    const revokeConsent = document.querySelector<HTMLButtonElement>('[data-revoke-consent]');
+    const unpublishDream = document.querySelector<HTMLButtonElement>('[data-unpublish-dream]');
     const seoIndex = document.querySelector<HTMLInputElement>('[data-seo-index]');
     const seoSave = document.querySelector<HTMLButtonElement>('[data-seo-save]');
     const seoMessage = document.querySelector<HTMLElement>('[data-seo-message]');
@@ -130,11 +155,27 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     const postResults = document.querySelector<HTMLElement>('[data-post-results]');
     const id = decodeURIComponent(location.pathname.replace(/\/$/, '').split('/').pop() || '');
     let currentStatus: Status | null = null;
+    let currentLocale: Locale = 'hy';
+    let currentPublicationWithdrawn = false;
     let linkSelectionStart = 0;
     let linkSelectionEnd = 0;
     let linkSelectionText = '';
     let linkSearchTimer = 0;
     let linkSearchSequence = 0;
+
+    const backToList = document.querySelector<HTMLAnchorElement>('a[href="/admin/dreams/"]');
+    if (backToList) {
+      const search = new URLSearchParams(location.search);
+      const preserved = new URLSearchParams();
+      const status = search.get('status');
+      const locale = search.get('locale');
+      const page = search.get('page');
+      if (status && ['pending', 'answered', 'rejected'].includes(status)) preserved.set('status', status);
+      if (locale && ['hy', 'ru', 'en'].includes(locale)) preserved.set('locale', locale);
+      if (page && /^\d+$/.test(page) && Number(page) > 1) preserved.set('page', page);
+      const query = preserved.toString();
+      backToList.href = `/admin/dreams/${query ? `?${query}` : ''}`;
+    }
 
     async function loadDream() {
       try {
@@ -154,12 +195,23 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 
     function fillEditor(dream: DreamRecord) {
       currentStatus = dream.status;
+      currentLocale = dream.locale;
+      currentPublicationWithdrawn = Boolean(dream.publication_consent_revoked_at);
       if (seoIndex) seoIndex.checked = dream.seo_index === 1;
       if (featuredHome) featuredHome.checked = dream.featured_home === 1;
       setText('[data-id]', dream.id);
       setText('[data-name]', dream.name || 'Без имени');
       setText('[data-email]', dream.email);
       if (dreamText) dreamText.value = dream.dream_text;
+      if (publicDreamText) publicDreamText.value = dream.public_dream_text || '';
+      setText('[data-consent-status]', consentStatusText(dream));
+      if (revokeConsent) revokeConsent.disabled = !dream.publication_consent_at || Boolean(dream.publication_consent_revoked_at);
+      if (unpublishDream) {
+        unpublishDream.classList.toggle(
+          'hidden',
+          Boolean(dream.publication_consent_at) || Boolean(dream.publication_consent_revoked_at) || dream.locale !== 'hy' || dream.status !== 'answered',
+        );
+      }
       updateDreamCount();
       const date = document.querySelector<HTMLTimeElement>('[data-date]');
       if (date) {
@@ -170,8 +222,106 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
       updateCount();
       updateStatus(dream.status);
       updateNotificationStatus(dream);
+      updateLocaleControls(dream);
     }
 
+
+    function consentStatusText(dream: DreamRecord): string {
+      if (dream.publication_consent_at) {
+        const registered = `Согласие: ${formatDate(dream.publication_consent_at)} · версия ${dream.publication_consent_version || 'не указана'}`;
+        return dream.publication_consent_revoked_at
+          ? `${registered} · снято с публикации ${formatDate(dream.publication_consent_revoked_at)}`
+          : registered;
+      }
+      if (dream.publication_consent_revoked_at) {
+        return `Снято с публикации администратором ${formatDate(dream.publication_consent_revoked_at)}; согласие не зафиксировано, запись не публикуется.`;
+      }
+      return dream.locale === 'hy'
+        ? 'Legacy-запись HY: согласие не запрашивалось, публикация по прежним правилам.'
+        : 'Согласие на публикацию не зафиксировано: публикация невозможна.';
+    }
+
+    function updateLocaleControls(dream: DreamRecord) {
+      const restricted = dream.locale !== 'hy';
+      setText('[data-locale]', `Язык записи: ${dream.locale.toUpperCase()}`);
+      const preview = document.querySelector<HTMLElement>('[data-public-preview]');
+      if (preview) {
+        preview.replaceChildren();
+        if (dream.locale === 'hy') {
+          const link = document.createElement('a');
+          link.href = `/chgtnvac-erazner/${encodeURIComponent(dream.id)}/`;
+          link.className = 'font-semibold text-violet-300 hover:text-white';
+          link.textContent = 'Открыть публичный предпросмотр HY';
+          preview.append(link);
+        } else {
+          preview.textContent = `Публичный предпросмотр ${dream.locale.toUpperCase()} появится после запуска локализованного public handler.`;
+        }
+      }
+      const withdrawn = Boolean(dream.publication_consent_revoked_at);
+      const publish = document.querySelector<HTMLButtonElement>('[data-action="publish"]');
+      const resend = document.querySelector<HTMLButtonElement>('[data-action="resend_notification"]');
+      if (publish) publish.disabled = restricted || withdrawn;
+      if (resend) { resend.disabled = restricted || withdrawn; resend.classList.toggle('hidden', restricted || withdrawn); }
+      const publishNote = document.querySelector<HTMLElement>('[data-publish-note]');
+      if (publishNote) publishNote.classList.toggle('hidden', !(dream.locale !== 'hy' && dream.status === 'answered'));
+      if (seoIndex) seoIndex.disabled = withdrawn;
+      if (seoSave) seoSave.disabled = withdrawn;
+      if (seoMessage && withdrawn) {
+        seoMessage.textContent = 'Запись снята с публикации: индексация отключена.';
+        seoMessage.className = 'min-w-0 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200 sm:flex-1';
+      }
+      if (featuredHome) featuredHome.disabled = restricted;
+      if (featuredSave) featuredSave.disabled = restricted;
+      if (featuredMessage && restricted) {
+        featuredMessage.textContent = 'RU/EN нельзя показывать на главной до завершения public locale flow.';
+        featuredMessage.className = 'mt-4 rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200';
+      }
+    }
+
+
+    async function savePublicDreamText() {
+      if (!publicDreamText || !publicDreamSave) return;
+      publicDreamSave.disabled = true;
+      try {
+        const response = await fetch(`/api/admin/dreams/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'update_public_dream', public_dream_text: publicDreamText.value }) });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось сохранить публичную версию.');
+        fillEditor(result.dream as DreamRecord);
+        showMessage('Публичная версия сохранена.', 'success');
+      } catch (error) {
+        showMessage(error instanceof Error ? error.message : 'Не удалось сохранить публичную версию.', 'error');
+      } finally { publicDreamSave.disabled = false; }
+    }
+
+    async function revokePublicationConsent() {
+      if (!revokeConsent || !confirm('Зарегистрировать отзыв согласия и снять запись с публичного доступа?')) return;
+      revokeConsent.disabled = true;
+      try {
+        const response = await fetch(`/api/admin/dreams/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'revoke_publication_consent' }) });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось зарегистрировать отзыв согласия.');
+        fillEditor(result.dream as DreamRecord);
+        showMessage('Отзыв согласия зарегистрирован; публичный доступ, показ на главной и индексация отключены.', 'success');
+      } catch (error) {
+        showMessage(error instanceof Error ? error.message : 'Не удалось зарегистрировать отзыв согласия.', 'error');
+      }
+    }
+
+    async function unpublishLegacyDream() {
+      if (!unpublishDream || !confirm('Снять legacy-запись HY с публикации? Публичная страница, показ на главной и индексация отключатся. Запись и оригинальный текст сохранятся.')) return;
+      unpublishDream.disabled = true;
+      try {
+        const response = await fetch(`/api/admin/dreams/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'unpublish_dream' }) });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось снять запись с публикации.');
+        fillEditor(result.dream as DreamRecord);
+        showMessage('Запись снята с публикации; оригинальный текст сохранён.', 'success');
+      } catch (error) {
+        showMessage(error instanceof Error ? error.message : 'Не удалось снять запись с публикации.', 'error');
+      } finally {
+        unpublishDream.disabled = false;
+      }
+    }
 
     async function saveDreamText() {
       if (!dreamText || !dreamSave) return;
@@ -248,7 +398,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
       } catch (error) {
         showFeaturedMessage(error instanceof Error ? error.message : 'Не удалось сохранить настройку главной.', 'error');
       } finally {
-        featuredSave.disabled = false;
+        featuredSave.disabled = currentLocale !== 'hy';
       }
     }
 
@@ -337,7 +487,11 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     }
 
     function setBusy(busy: boolean) {
-      actionButtons.forEach((button) => { button.disabled = busy; });
+      actionButtons.forEach((button) => {
+        const restricted = currentPublicationWithdrawn
+          || (currentLocale !== 'hy' && ['publish', 'resend_notification'].includes(button.dataset.action || ''));
+        button.disabled = busy || restricted;
+      });
     }
 
     function showMessage(text: string, kind: 'success' | 'warning' | 'error' | 'neutral') {
@@ -516,6 +670,9 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 
     dreamText?.addEventListener('input', updateDreamCount);
     dreamSave?.addEventListener('click', saveDreamText);
+    publicDreamSave?.addEventListener('click', savePublicDreamText);
+    revokeConsent?.addEventListener('click', revokePublicationConsent);
+    unpublishDream?.addEventListener('click', unpublishLegacyDream);
     seoSave?.addEventListener('click', saveSeoIndex);
     featuredSave?.addEventListener('click', saveFeaturedHome);
     answer?.addEventListener('input', updateCount);

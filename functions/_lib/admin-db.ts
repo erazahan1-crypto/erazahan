@@ -21,6 +21,7 @@ export interface AdminEnv {
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
   PUBLIC_SITE_URL?: string;
+  DREAM_PUBLICATION_LOCALIZED_ENABLED?: string;
 }
 
 export function json(body: unknown, status = 200): Response {

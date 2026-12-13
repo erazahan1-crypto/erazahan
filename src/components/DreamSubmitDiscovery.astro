@@ -1,0 +1,23 @@
+<span data-dream-submit-discovery style="display:none" aria-hidden="true"></span>
+<script>
+  import { checkDreamSubmissionAvailability } from '../lib/dream-submission-availability.mjs';
+
+  const revealAvailableControls = () => {
+    document.querySelectorAll<HTMLElement>('[data-dream-submit-reveal]').forEach((element) => {
+      element.style.removeProperty('display');
+    });
+  };
+
+  const start = () => {
+    checkDreamSubmissionAvailability().then((available) => {
+      if (available) revealAvailableControls();
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else {
+    start();
+  }
+</script>
+

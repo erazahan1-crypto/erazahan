@@ -19,21 +19,36 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     <button type="button" data-filter="rejected" class="min-h-11 shrink-0 rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-semibold text-slate-300">Отклонённые</button>
   </div>
 
+  <div class="mt-3 flex gap-2 overflow-x-auto pb-2" role="group" aria-label="Language filter">
+    <button type="button" data-locale-filter="all" class="min-h-11 shrink-0 rounded-xl border border-violet-400/50 bg-violet-500/20 px-4 text-sm font-semibold text-white">All</button>
+    <button type="button" data-locale-filter="hy" class="min-h-11 shrink-0 rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-semibold text-slate-300">HY</button>
+    <button type="button" data-locale-filter="ru" class="min-h-11 shrink-0 rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-semibold text-slate-300">RU</button>
+    <button type="button" data-locale-filter="en" class="min-h-11 shrink-0 rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-semibold text-slate-300">EN</button>
+  </div>
+
+  <p class="mt-4 text-xs leading-5 text-slate-400">Метки публикации: <span class="font-semibold text-emerald-300">Согласие</span> — согласие зафиксировано; <span class="font-semibold text-slate-200">Без согласия (HY)</span> — legacy-запись HY; <span class="font-semibold text-amber-300">Без согласия</span> — RU/EN без согласия, не публикуется; <span class="font-semibold text-rose-300">Публикация снята</span> — согласие отозвано или запись снята администратором.</p>
+
   <div class="mt-4 rounded-2xl border border-white/10 bg-white/[0.035]">
     <div class="hidden border-b border-emerald-400/20 bg-emerald-500/10 px-6 py-4 text-sm text-emerald-200" data-delete-notice role="status">Запись удалена навсегда.</div>
     <p class="p-6 text-sm text-slate-400" data-list-status role="status">Загрузка записей…</p>
     <div class="divide-y divide-white/10" data-dream-list></div>
   </div>
+  <nav class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-300" data-pagination aria-label="Pagination"></nav>
 
   <script>
     type Status = 'pending' | 'answered' | 'rejected';
+    type Locale = 'hy' | 'ru' | 'en';
     interface DreamItem {
       id: string;
       name: string | null;
       dream_excerpt: string;
+      locale: Locale;
       status: Status;
       created_at: string;
+      publication_consent_at: string | null;
+      publication_consent_revoked_at: string | null;
     }
+    interface Pagination { page: number; page_size: number; total: number; total_pages: number; }
 
     const labels: Record<Status, string> = {
       pending: 'Новый',
@@ -44,8 +59,13 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     const listStatus = document.querySelector<HTMLElement>('[data-list-status]');
     const deleteNotice = document.querySelector<HTMLElement>('[data-delete-notice]');
     const filterButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const localeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-locale-filter]')];
+    const pagination = document.querySelector<HTMLElement>('[data-pagination]');
     const refresh = document.querySelector<HTMLButtonElement>('[data-refresh]');
-    let currentFilter = 'all';
+    const initialSearch = new URLSearchParams(location.search);
+    let currentFilter = ['all', 'pending', 'answered', 'rejected'].includes(initialSearch.get('status') || '') ? initialSearch.get('status')! : 'all';
+    let currentLocale = ['all', 'hy', 'ru', 'en'].includes(initialSearch.get('locale') || '') ? initialSearch.get('locale')! : 'all';
+    let currentPage = /^\d+$/.test(initialSearch.get('page') || '') ? Math.max(1, Number(initialSearch.get('page'))) : 1;
 
     if (new URLSearchParams(location.search).get('deleted') === '1') deleteNotice?.classList.remove('hidden');
 
@@ -59,6 +79,29 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
       });
     }
 
+    function setActiveLocale(value: string) {
+      localeButtons.forEach((button) => {
+        const active = button.dataset.localeFilter === value;
+        button.className = active
+          ? 'min-h-11 shrink-0 rounded-xl border border-violet-400/50 bg-violet-500/20 px-4 text-sm font-semibold text-white'
+          : 'min-h-11 shrink-0 rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-semibold text-slate-300';
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    function queryForCurrentFilters() {
+      const params = new URLSearchParams();
+      if (currentFilter !== 'all') params.set('status', currentFilter);
+      if (currentLocale !== 'all') params.set('locale', currentLocale);
+      if (currentPage > 1) params.set('page', String(currentPage));
+      return params;
+    }
+
+    function syncUrl() {
+      const query = queryForCurrentFilters().toString();
+      history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}`);
+    }
+
     async function loadDreams() {
       if (!list || !listStatus) return;
       list.replaceChildren();
@@ -66,10 +109,14 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
       listStatus.textContent = 'Загрузка записей…';
       refresh?.setAttribute('disabled', '');
       try {
-        const response = await fetch(`/api/admin/dreams?status=${encodeURIComponent(currentFilter)}`);
+        const response = await fetch(`/api/admin/dreams?${queryForCurrentFilters().toString()}`);
         const result = await response.json();
         if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось загрузить список.');
         const dreams = result.dreams as DreamItem[];
+        const page = result.pagination as Pagination;
+        currentPage = page.page;
+        syncUrl();
+        renderPagination(page);
         if (!dreams.length) {
           listStatus.textContent = 'В этой категории пока нет записей.';
           return;
@@ -84,6 +131,14 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
       }
     }
 
+    function publicationLabel(dream: DreamItem): { label: string; tone: 'emerald' | 'rose' | 'amber' | 'slate' } {
+      if (dream.publication_consent_revoked_at) return { label: 'Публикация снята', tone: 'rose' };
+      if (dream.publication_consent_at) return { label: 'Согласие', tone: 'emerald' };
+      return dream.locale === 'hy'
+        ? { label: 'Без согласия (HY)', tone: 'slate' }
+        : { label: 'Без согласия', tone: 'amber' };
+    }
+
     function renderDream(dream: DreamItem) {
       if (!list) return;
       const article = document.createElement('article');
@@ -96,13 +151,27 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
       status.className = dream.status === 'pending' ? 'font-semibold text-amber-300' : dream.status === 'answered' ? 'font-semibold text-emerald-300' : 'font-semibold text-rose-300';
       status.textContent = labels[dream.status];
       const author = document.createElement('span');
+      const locale = document.createElement('span');
+      locale.className = 'rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-xs font-semibold text-slate-200';
+      locale.textContent = dream.locale.toUpperCase();
+      const consent = document.createElement('span');
+      const consentMeta = publicationLabel(dream);
+      consent.dataset.consent = consentMeta.tone;
+      consent.className = consentMeta.tone === 'emerald'
+        ? 'rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-200'
+        : consentMeta.tone === 'rose'
+          ? 'rounded-full border border-rose-400/30 bg-rose-500/10 px-2 py-0.5 text-xs font-semibold text-rose-200'
+          : consentMeta.tone === 'amber'
+            ? 'rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-200'
+            : 'rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-xs font-semibold text-slate-300';
+      consent.textContent = consentMeta.label;
       author.textContent = dream.name || 'Без имени';
       const separator = document.createElement('span');
       separator.textContent = '·';
       const time = document.createElement('time');
       time.dateTime = dream.created_at;
       time.textContent = formatDate(dream.created_at);
-      meta.append(status, separator, author, time);
+      meta.append(status, locale, consent, separator, author, time);
 
       const excerpt = document.createElement('p');
       excerpt.className = 'mt-2 line-clamp-2 leading-6 text-slate-200';
@@ -110,11 +179,37 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
       content.append(meta, excerpt);
 
       const link = document.createElement('a');
-      link.href = `/admin/dreams/${encodeURIComponent(dream.id)}`;
+      const query = queryForCurrentFilters().toString();
+      link.href = `/admin/dreams/${encodeURIComponent(dream.id)}${query ? `?${query}` : ''}`;
       link.className = 'inline-flex min-h-11 items-center justify-center rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white transition hover:bg-violet-500';
       link.textContent = dream.status === 'pending' ? 'Ответить' : 'Открыть';
       article.append(content, link);
       list.append(article);
+    }
+
+    function renderPagination(page: Pagination) {
+      if (!pagination) return;
+      pagination.replaceChildren();
+      const summary = document.createElement('span');
+      summary.textContent = `Всего: ${page.total}`;
+      pagination.append(summary);
+      if (page.total_pages <= 1) return;
+      const controls = document.createElement('div');
+      controls.className = 'flex gap-2';
+      for (const [label, target] of [['←', page.page - 1], ['→', page.page + 1]] as const) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'min-h-11 rounded-xl border border-white/10 bg-white/5 px-4 font-semibold transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50';
+        button.textContent = label;
+        button.disabled = target < 1 || target > page.total_pages;
+        button.addEventListener('click', () => { currentPage = target; void loadDreams(); });
+        controls.append(button);
+      }
+      const current = document.createElement('span');
+      current.className = 'inline-flex min-h-11 items-center px-2 text-slate-400';
+      current.textContent = `${page.page} / ${page.total_pages}`;
+      controls.insertBefore(current, controls.children[1]);
+      pagination.append(controls);
     }
 
     function formatDate(value: string) {
@@ -124,11 +219,19 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 
     filterButtons.forEach((button) => button.addEventListener('click', () => {
       currentFilter = button.dataset.filter || 'all';
+      currentPage = 1;
       setActiveFilter(currentFilter);
+      loadDreams();
+    }));
+    localeButtons.forEach((button) => button.addEventListener('click', () => {
+      currentLocale = button.dataset.localeFilter || 'all';
+      currentPage = 1;
+      setActiveLocale(currentLocale);
       loadDreams();
     }));
     refresh?.addEventListener('click', loadDreams);
     setActiveFilter(currentFilter);
+    setActiveLocale(currentLocale);
     loadDreams();
   </script>
 </AdminLayout>

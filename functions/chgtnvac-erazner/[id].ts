@@ -148,15 +148,17 @@ const pageNotFound = (): Response =>
 const findDream = (env: Env, id: string): Promise<PublishedDream | null> =>
   env.DREAMS_DB
     .prepare(
-      `SELECT id, name, dream_text, answer_text, created_at, answered_at, updated_at, seo_index
+      `SELECT id, name, COALESCE(NULLIF(TRIM(public_dream_text), ''), dream_text) AS dream_text, answer_text, created_at, answered_at, updated_at, seo_index
       FROM dream_submissions
        WHERE id = ?
          AND status = 'answered'
+         AND locale = ?
+         AND publication_consent_revoked_at IS NULL
          AND answer_text IS NOT NULL
          AND TRIM(answer_text) <> ''
        LIMIT 1`,
     )
-    .bind(id)
+    .bind(id, 'hy')
     .first<PublishedDream>();
 
 const buildPage = (baseHtml: string, dream: PublishedDream, requestUrl: URL): string => {
