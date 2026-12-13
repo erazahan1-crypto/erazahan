@@ -24,7 +24,7 @@ function check(path, current, links) {
 for (const locale of ['hy', 'ru', 'en']) {
   for (const entry of listPublishedLocaleEntries(repo, locale)) {
     const seo = buildPublishedSeoContext(repo, entry.content_id, locale);
-    check(entry.path, locale, seo.alternates);
+    check(entry.path, locale, seo.language_links);
   }
   for (const type of ['home', 'about']) {
     const links = staticLanguageLinks(type);

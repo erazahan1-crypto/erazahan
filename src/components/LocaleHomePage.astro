@@ -11,7 +11,7 @@ interface Props { locale: 'ru' | 'en'; }
 const { locale } = Astro.props;
 const context = loadLocalizedRenderContext();
 const home = localeHomeProjection(context.repository, locale, { imageForEntry: (entry) => {
-  const html = renderLocalizedContent({ content: entry.published.content, imageAlts: entry.published.image_alts, locale, currentContentId: entry.content_id, ...context });
+  const html = renderLocalizedContent({ content: entry.published.content, imageAlts: entry.published.image_alts, locale, currentContentId: entry.content_id, title: entry.published.title, ...context });
   return html.match(/<img\b[^>]*\bsrc="[^"]+"[^>]*>/i)?.[0] ?? null;
 } });
 const searchHref = localeSearch(locale);

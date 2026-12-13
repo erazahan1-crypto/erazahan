@@ -34,8 +34,22 @@ export function staticPageAlternates(pageType, locale, {
   return cluster.length > 1 && cluster.some((entry) => entry.locale === locale) ? cluster : [];
 }
 
+// Dream-article alternates mirror staticPageAlternates: an alternate is emitted
+// only for a published locale that is indexable under the active policy, and a
+// cluster is returned only when it has more than one member and contains the
+// current locale (keeping hreflang reciprocal). Language navigation is exposed
+// separately so the switcher never hides published variants while indexing is off.
+function buildDreamArticleAlternates(variants, locale, indexingConfig) {
+  const cluster = variants
+    .filter((variant) => isLocaleIndexingAllowed(variant.locale, indexingConfig))
+    .map((variant) => ({ locale: variant.locale, path: variant.path }));
+  return cluster.length > 1 && cluster.some((entry) => entry.locale === locale) ? cluster : [];
+}
+
 // Uses only Stage 12D projections; drafts and unpublished locales never enter SEO.
-export function buildPublishedSeoContext(repository, contentId, locale) {
+export function buildPublishedSeoContext(repository, contentId, locale, {
+  indexingConfig = runtimeIndexingConfig,
+} = {}) {
   const entry = getPublishedLocaleEntry(repository, contentId, locale);
   if (!entry) return null;
   const variants = listPublishedLocalesForContent(repository, contentId)
@@ -44,6 +58,7 @@ export function buildPublishedSeoContext(repository, contentId, locale) {
     locale,
     ...localeSeoMetadata(locale),
     canonical_path: entry.path,
-    alternates: Object.freeze(variants.length > 1 ? variants.map((variant) => Object.freeze({ locale: variant.locale, path: variant.path })) : []),
+    alternates: Object.freeze(buildDreamArticleAlternates(variants, locale, indexingConfig)),
+    language_links: Object.freeze(variants.map((variant) => Object.freeze({ locale: variant.locale, path: variant.path }))),
   });
 }

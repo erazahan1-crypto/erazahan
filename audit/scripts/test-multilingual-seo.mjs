@@ -9,6 +9,8 @@ import { buildPublishedSeoContext, localeSeoMetadata } from '../../src/lib/conte
 
 const A = 'efa61838-86c8-56b8-815c-0a38b0a83242';
 const roots = [];
+const on = { PUBLIC_ALLOW_INDEXING: 'true', PUBLIC_ALLOW_LOCALIZED_INDEXING: 'true' };
+const globalOnly = { PUBLIC_ALLOW_INDEXING: 'true', PUBLIC_ALLOW_LOCALIZED_INDEXING: 'false' };
 
 const ruFixtureSlug = (slug) => [...slug].map((character) => character.codePointAt(0)).join('-');
 
@@ -80,6 +82,10 @@ function alternates(context) {
   return context.alternates.map(({ locale, path: alternatePath }) => [locale, alternatePath]);
 }
 
+function languageLinks(context) {
+  return context.language_links.map(({ locale, path: linkPath }) => [locale, linkPath]);
+}
+
 function assertLayoutRenders(expectations) {
   const root = process.cwd();
   const routeDirectory = path.join(root, 'src/pages/stage12fa-layout-test');
@@ -131,18 +137,20 @@ try {
     en: { html: /<html lang="en">/, og: /<meta property="og:locale" content="en_US">/ },
   });
 
-  { // HY-only retains its canonical URL and emits no hreflang alternates.
-    const context = buildPublishedSeoContext(repository(), A, 'hy');
+  { // HY-only retains its canonical URL, exposes the HY switcher link, and emits no hreflang alternates.
+    const context = buildPublishedSeoContext(repository(), A, 'hy', { indexingConfig: on });
     assert.equal(context.canonical_path, `/hy-${A.slice(0, 8)}/`);
     assert.deepEqual(alternates(context), []);
+    assert.deepEqual(languageLinks(context), [['hy', `/hy-${A.slice(0, 8)}/`]]);
   }
   { // HY/RU contexts are reciprocal and include only published variants.
     const store = repository({ ru: published('ru', 'ru-published') });
     for (const locale of ['hy', 'ru']) {
-      const context = buildPublishedSeoContext(store, A, locale);
+      const context = buildPublishedSeoContext(store, A, locale, { indexingConfig: on });
       assert.deepEqual(alternates(context), [['hy', `/hy-${A.slice(0, 8)}/`], ['ru', `/ru/${ruFixtureSlug('ru-published')}/`]]);
+      assert.deepEqual(languageLinks(context), [['hy', `/hy-${A.slice(0, 8)}/`], ['ru', `/ru/${ruFixtureSlug('ru-published')}/`]]);
     }
-    const ru = buildPublishedSeoContext(store, A, 'ru');
+    const ru = buildPublishedSeoContext(store, A, 'ru', { indexingConfig: on });
     assert.equal(ru.html_lang, 'ru');
     assert.equal(ru.og_locale, 'ru_RU');
     assert.equal(ru.canonical_path, `/ru/${ruFixtureSlug('ru-published')}/`);
@@ -150,14 +158,14 @@ try {
   { // HY/EN contexts are reciprocal and never invent an RU translation.
     const store = repository({ en: published('en', 'en-published') });
     for (const locale of ['hy', 'en']) {
-      const context = buildPublishedSeoContext(store, A, locale);
+      const context = buildPublishedSeoContext(store, A, locale, { indexingConfig: on });
       assert.deepEqual(alternates(context), [['hy', `/hy-${A.slice(0, 8)}/`], ['en', '/en/en-published/']]);
     }
   }
   { // Canonical locale ordering is stable across all published variants.
     const store = repository({ ru: published('ru', 'ru'), en: published('en', 'en') });
     for (const locale of ['hy', 'ru', 'en']) {
-      const context = buildPublishedSeoContext(store, A, locale);
+      const context = buildPublishedSeoContext(store, A, locale, { indexingConfig: on });
       assert.deepEqual(alternates(context), [['hy', `/hy-${A.slice(0, 8)}/`], ['ru', `/ru/${ruFixtureSlug('ru')}/`], ['en', '/en/en/']]);
     }
   }
@@ -165,8 +173,9 @@ try {
     const context = buildPublishedSeoContext(repository({
       ru: published('ru', 'outdated', { based_on_source_revision: 2 }),
       en: draft('en', 'en-draft'),
-    }), A, 'ru');
+    }), A, 'ru', { indexingConfig: on });
     assert.deepEqual(alternates(context), [['hy', `/hy-${A.slice(0, 8)}/`], ['ru', `/ru/${ruFixtureSlug('outdated')}/`]]);
+    assert.deepEqual(languageLinks(context), [['hy', `/hy-${A.slice(0, 8)}/`], ['ru', `/ru/${ruFixtureSlug('outdated')}/`]]);
   }
   { // SEO receives only the published projection, never a newer editorial draft.
     const fixture = mkdtempSync(path.join(tmpdir(), 'erazahan-multilingual-seo-'));
@@ -180,12 +189,26 @@ try {
         { title: 'PUBLIC TITLE', content: 'PUBLIC CONTENT' },
       ),
     });
-    const context = buildPublishedSeoContext(scanContentStore(fixture), A, 'ru');
+    const context = buildPublishedSeoContext(scanContentStore(fixture), A, 'ru', { indexingConfig: on });
     const serialized = JSON.stringify(context);
     for (const secret of ['secret-new-slug', 'SECRET DRAFT TITLE', 'SECRET DRAFT CONTENT', '"draft"']) {
       assert.equal(serialized.includes(secret), false, `${secret} must not leak`);
     }
     assert.deepEqual(alternates(context), [['hy', `/hy-${A.slice(0, 8)}/`], ['ru', `/ru/${ruFixtureSlug('public-old-slug')}/`]]);
+  }
+  { // Localized indexing OFF removes noindex RU/EN from indexable hreflang clusters.
+    const store = repository({ ru: published('ru', 'ru-published'), en: published('en', 'en-published') });
+    for (const locale of ['hy', 'ru', 'en']) {
+      const context = buildPublishedSeoContext(store, A, locale, { indexingConfig: globalOnly });
+      assert.deepEqual(alternates(context), [], `${locale} has no indexable hreflang cluster under global-only indexing`);
+      assert.deepEqual(languageLinks(context), [['hy', `/hy-${A.slice(0, 8)}/`], ['ru', `/ru/${ruFixtureSlug('ru-published')}/`], ['en', '/en/en-published/']], `${locale} switcher keeps all published variants`);
+    }
+  }
+  { // Fully disabled indexing suppresses the hreflang cluster but never the switcher.
+    const store = repository({ ru: published('ru', 'ru-published') });
+    const context = buildPublishedSeoContext(store, A, 'hy', { indexingConfig: { PUBLIC_ALLOW_INDEXING: 'false', PUBLIC_ALLOW_LOCALIZED_INDEXING: 'false' } });
+    assert.deepEqual(alternates(context), []);
+    assert.deepEqual(languageLinks(context), [['hy', `/hy-${A.slice(0, 8)}/`], ['ru', `/ru/${ruFixtureSlug('ru-published')}/`]]);
   }
   assert.equal(buildPublishedSeoContext(repository(), '01990c84-9c78-7abc-8def-123456789abd', 'hy'), null);
   assert.throws(() => buildPublishedSeoContext(repository(), A, 'fr'));

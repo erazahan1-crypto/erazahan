@@ -59,9 +59,9 @@ function fixture({ ru = null, en = null } = {}) {
   return { storeRoot, registryFile, posts: [{ slug: 'hy-dream', sourceUrl }] };
 }
 
-function seo(options) {
+function seo(options, indexingConfig = { PUBLIC_ALLOW_INDEXING: 'true', PUBLIC_ALLOW_LOCALIZED_INDEXING: 'true' }) {
   const value = fixture(options);
-  return loadHyDreamSeoBySlug(value.posts, { storeRoot: value.storeRoot, registryFile: value.registryFile }).get('hy-dream');
+  return loadHyDreamSeoBySlug(value.posts, { storeRoot: value.storeRoot, registryFile: value.registryFile, indexingConfig }).get('hy-dream');
 }
 
 function locales(context) {
@@ -87,7 +87,7 @@ try {
   }
   {
     const realPosts = JSON.parse(readFileSync('src/data/posts.json', 'utf8'));
-    const real = loadHyDreamSeoBySlug(realPosts);
+    const real = loadHyDreamSeoBySlug(realPosts, { indexingConfig: { PUBLIC_ALLOW_INDEXING: 'true', PUBLIC_ALLOW_LOCALIZED_INDEXING: 'true' } });
     assert.equal(real.size, realPosts.length, 'every current canonical HY post receives SEO context');
     const registry = JSON.parse(readFileSync('src/data/migrations/content-id-registry.v1.json', 'utf8'));
     const contentIdBySourceUrl = new Map(registry.entries.map((entry) => [entry.legacy?.original_source_url ?? entry.native?.source_url, entry.content_id]));
@@ -103,6 +103,7 @@ try {
         : (publishedPaths.get(locale).get(contentId) ? [{ locale, path: publishedPaths.get(locale).get(contentId) }] : []));
       const actual = real.get(post.slug);
       assert.ok(actual, `missing HY SEO context for ${post.slug}`);
+      assert.deepEqual(actual.language_links, expected);
       assert.deepEqual(actual.alternates, expected.length > 1 ? expected : []);
     }
   }

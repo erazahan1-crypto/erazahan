@@ -94,7 +94,89 @@ function sanitizeLocalizedHtml(html) {
   });
 }
 
-export function renderLocalizedContent({ content, imageAlts, locale, currentContentId, contentLinkIndex, mediaIndex }) {
+// Entity decoding mirrors the renderer's escape behaviour so a heading whose
+// text merely differs from the article title by HTML entities still matches.
+const NAMED_HTML_ENTITIES = Object.freeze({
+  amp: '&', apos: "'", gt: '>', hellip: '…', laquo: '«', lt: '<',
+  mdash: '—', nbsp: ' ', ndash: '–', quot: '"', raquo: '»', shy: '',
+});
+
+function decodeHtmlEntities(value) {
+  return String(value).replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z][\da-z]+));/gi, (entity, decimal, hex, named) => {
+    if (decimal || hex) {
+      const codePoint = Number.parseInt(decimal || hex, decimal ? 10 : 16);
+      if (Number.isSafeInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff) {
+        try { return String.fromCodePoint(codePoint); } catch { return entity; }
+      }
+      return entity;
+    }
+    return NAMED_HTML_ENTITIES[String(named).toLowerCase()] ?? entity;
+  });
+}
+
+// Safe normalization only: strip inline markup, decode entities, collapse
+// whitespace, trim, and fold case. No fuzzy or semantic comparison is used.
+function normalizeHeadingText(value) {
+  return decodeHtmlEntities(String(value).replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function isDuplicateTitleHeading(inner, title) {
+  if (typeof title !== 'string' || !title.trim()) return false;
+  return normalizeHeadingText(inner) === normalizeHeadingText(title);
+}
+
+// The article template already renders the single authoritative <h1> from the
+// published title. Localized Markdown bodies must therefore never emit another
+// <h1>: a leading `# Title` that matches the published title is dropped, while
+// any other leading heading (including a standalone H1, or a leading heading
+// when no title is supplied) is preserved and rebased so the shallowest kept
+// heading becomes <h2>. Meaningful sections are never removed, and stored
+// Markdown, snapshots, revisions, and drafts are untouched.
+function normalizeLocalizedHeadings(html, title) {
+  const headingRe = /<h([1-6])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/gi;
+  const headings = [];
+  html.replace(headingRe, (match, level, attrs, inner, offset) => {
+    headings.push({ match, level: Number(level), attrs, inner, offset });
+    return match;
+  });
+  if (headings.length === 0) return html;
+
+  let drop = null;
+  let kept = headings;
+  if (headings[0].level === 1 && isDuplicateTitleHeading(headings[0].inner, title)) {
+    drop = headings[0];
+    kept = headings.slice(1);
+  }
+
+  const edits = [];
+  if (drop) edits.push({ offset: drop.offset, length: drop.match.length, replacement: '' });
+
+  if (kept.length > 0) {
+    // Rebase so the shallowest kept heading becomes <h2>; deeper headings keep
+    // their relative nesting (H1→H2, H2→H3, H3→H2, etc.).
+    const minLevel = Math.min(...kept.map((heading) => heading.level));
+    const shift = 2 - minLevel;
+    for (const heading of kept) {
+      const targetLevel = Math.max(2, Math.min(6, heading.level + shift));
+      if (targetLevel === heading.level) continue;
+      edits.push({
+        offset: heading.offset,
+        length: heading.match.length,
+        replacement: `<h${targetLevel}${heading.attrs}>${heading.inner}</h${targetLevel}>`,
+      });
+    }
+  }
+
+  if (edits.length === 0) return html;
+  edits.sort((left, right) => right.offset - left.offset);
+  let result = html;
+  for (const edit of edits) {
+    result = result.slice(0, edit.offset) + edit.replacement + result.slice(edit.offset + edit.length);
+  }
+  return result;
+}
+
+export function renderLocalizedContent({ content, imageAlts, locale, currentContentId, contentLinkIndex, mediaIndex, title }) {
   const { tokens } = validateLocalizedBody({ content, imageAlts, locale, currentContentId, contentLinkIndex, mediaIndex, mode: 'publish' });
   const renderer = new marked.Renderer();
   const defaultLink = renderer.link;
@@ -120,5 +202,23 @@ export function renderLocalizedContent({ content, imageAlts, locale, currentCont
   const html = marked.parser(tokens, { renderer });
   const safe = sanitizeLocalizedHtml(html);
   if (/\b(?:content|asset):\/\//i.test(safe)) fail('LOGICAL_REFERENCE_LEAK', 'Custom logical schemes escaped rendering');
-  return safe;
+  return normalizeLocalizedHeadings(safe, title);
+}
+
+// Returns the public URL of the first asset:// image in the localized Markdown
+// body (document order), or null when the article has no embedded image. Used
+// for localized og:image / twitter:image and Article JSON-LD `image`.
+export function firstLocalizedContentImage({ content, mediaIndex }) {
+  if (!mediaIndex || !(mediaIndex.assetsById instanceof Map)) fail('MEDIA_INDEX_INVALID', 'A media index is required');
+  const tokens = logicalTokens(content);
+  let firstAssetId = null;
+  visit(tokens, (token) => {
+    if (firstAssetId) return;
+    if (token.type !== 'image') return;
+    const logical = parseLogicalAssetReference(token.href, token.text);
+    if (logical) firstAssetId = logical.asset_id;
+  });
+  if (!firstAssetId) return null;
+  const asset = resolveLogicalAssetReference(mediaIndex, firstAssetId);
+  return asset?.public_url ?? null;
 }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { publicPathFor } from '../content-schema/multilingual-contract.mjs';
+import { runtimeIndexingConfig } from '../indexing-policy.mjs';
 import { scanContentStore } from './multilingual-store.mjs';
 import { buildPublishedSeoContext } from './published-seo.mjs';
 
@@ -26,6 +27,7 @@ function loadContentIdBySourceUrl(registryFile) {
 export function loadHyDreamSeoBySlug(posts, {
   storeRoot = HY_DREAM_STORE_ROOT,
   registryFile = HY_CONTENT_ID_REGISTRY_FILE,
+  indexingConfig = runtimeIndexingConfig,
 } = {}) {
   const repository = scanContentStore(storeRoot);
   const contentIdBySourceUrl = loadContentIdBySourceUrl(registryFile);
@@ -33,7 +35,7 @@ export function loadHyDreamSeoBySlug(posts, {
   for (const post of posts) {
     const contentId = contentIdBySourceUrl.get(post.sourceUrl);
     if (!contentId) throw new TypeError(`HY dream SEO: missing content_id for ${JSON.stringify(post.sourceUrl)}`);
-    const seo = buildPublishedSeoContext(repository, contentId, 'hy');
+    const seo = buildPublishedSeoContext(repository, contentId, 'hy', { indexingConfig });
     if (!seo || seo.canonical_path !== publicPathFor('hy', post.slug)) {
       throw new TypeError(`HY dream SEO: published HY identity mismatch for ${JSON.stringify(post.sourceUrl)}`);
     }
