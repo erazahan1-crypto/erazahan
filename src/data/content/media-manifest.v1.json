@@ -141,6 +141,12 @@
       "mime_type": "image/webp",
       "public_url": "https://images.erazahan.info/posts/erazahan-bakla.webp",
       "source_url": "https://images.erazahan.info/posts/erazahan-bakla.webp"
+    },
+    {
+      "asset_id": "01a27e31-5ec6-7d3f-92ea-b38fc3f94834",
+      "mime_type": "image/webp",
+      "public_url": "https://images.erazahan.info/posts/erazahan-bakla-utel.webp",
+      "source_url": "https://images.erazahan.info/posts/erazahan-bakla-utel.webp"
     }
   ],
   "schema_version": 1
