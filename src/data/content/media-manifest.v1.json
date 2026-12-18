@@ -153,6 +153,12 @@
       "mime_type": "image/webp",
       "public_url": "https://images.erazahan.info/posts/erazahan-bah.webp",
       "source_url": "https://images.erazahan.info/posts/erazahan-bah.webp"
+    },
+    {
+      "asset_id": "01a2881f-5d38-74ea-8127-8d4f418085b3",
+      "mime_type": "image/webp",
+      "public_url": "https://images.erazahan.info/posts/erazahan-bah-sarqel.webp",
+      "source_url": "https://images.erazahan.info/posts/erazahan-bah-sarqel.webp"
     }
   ],
   "schema_version": 1
