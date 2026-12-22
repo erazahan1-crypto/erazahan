@@ -291,6 +291,12 @@
       "mime_type": "image/webp",
       "public_url": "https://images.erazahan.info/posts/erazahan-banjarexen.webp",
       "source_url": "https://images.erazahan.info/posts/erazahan-banjarexen.webp"
+    },
+    {
+      "asset_id": "01a29d53-9290-7186-9c69-f51d8f366195",
+      "mime_type": "image/webp",
+      "public_url": "https://images.erazahan.info/posts/erazahan-banjarexen-epel.webp",
+      "source_url": "https://images.erazahan.info/posts/erazahan-banjarexen-epel.webp"
     }
   ],
   "schema_version": 1
