@@ -737,6 +737,18 @@
       "kind": "active",
       "locale": "en",
       "slug": "dictionary-dream-meaning"
+    },
+    {
+      "content_id": "81e3ecd0-b8e7-58ab-a79b-ed9b9c60f475",
+      "kind": "active",
+      "locale": "ru",
+      "slug": "сонник-искать-в-словаре"
+    },
+    {
+      "content_id": "81e3ecd0-b8e7-58ab-a79b-ed9b9c60f475",
+      "kind": "active",
+      "locale": "en",
+      "slug": "searching-through-a-dictionary-dream-meaning"
     }
   ],
   "version": 1
