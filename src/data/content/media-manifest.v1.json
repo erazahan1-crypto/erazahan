@@ -363,6 +363,12 @@
       "mime_type": "image/webp",
       "public_url": "https://images.erazahan.info/posts/erazahan-barekam.webp",
       "source_url": "https://images.erazahan.info/posts/erazahan-barekam.webp"
+    },
+    {
+      "asset_id": "01a2a9dc-c2b7-7fcb-9003-4b93e233fb5d",
+      "mime_type": "image/webp",
+      "public_url": "https://images.erazahan.info/posts/erazahan-nor-barekam.webp",
+      "source_url": "https://images.erazahan.info/posts/erazahan-nor-barekam.webp"
     }
   ],
   "schema_version": 1
