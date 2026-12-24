@@ -339,6 +339,12 @@
       "mime_type": "image/webp",
       "public_url": "https://images.erazahan.info/posts/erazahan-bararan.webp",
       "source_url": "https://images.erazahan.info/posts/erazahan-bararan.webp"
+    },
+    {
+      "asset_id": "01a2a9ae-5cb7-7547-b183-b6998ad3ae91",
+      "mime_type": "image/webp",
+      "public_url": "https://images.erazahan.info/posts/erazahan-bararan-prptel.webp",
+      "source_url": "https://images.erazahan.info/posts/erazahan-bararan-prptel.webp"
     }
   ],
   "schema_version": 1
